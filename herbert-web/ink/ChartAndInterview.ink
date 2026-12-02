@@ -8,14 +8,12 @@ VAR drinking_topics_question = false
 // "Question asked" records. Use this to track for MCQ
 VAR medications_question_asked = false
 VAR bloodpressure_question_asked = false
-VAR heartrate_question_asked = false
 VAR oxygen_question_asked = false
 VAR history_question_asked = false
 VAR age_question_asked = false
 
 VAR medications_chart_question = false
 VAR bloodpressure_chart_question = false
-VAR heartrate_chart_question = false
 VAR oxygen_chart_question = false
 VAR history_chart_question = false
 VAR age_chart_question = false
@@ -26,7 +24,7 @@ VAR history_EF_question_discovered = false      // player earned the EF 30% note
 // Scores
 VAR empathy = 0
 
-// SCORING (best case = +5)
+// SCORING: empathy is capped at 5 across the interview and the physical exam (see give_empathy).
 //   Medications   "How often are you taking them?"                      +1
 //   History       "Please, I'd like to hear more about it."             +1
 //   History 2nd   skill gate, no empathy                                 0
@@ -34,7 +32,7 @@ VAR empathy = 0
 //   Oxygen 2nd    skill gate, no empathy                                 0
 //   Blood press.  "...slightly higher than usual."                      +1
 //   Age           "Can you please confirm your birthday and age..."      0
-//   Heart (exam)  "Your heart is working harder than...normal."         +1
+//   Physical exam choices are scored in PhysicalExam.ink
 // Wrong options at these points stay at -1 (Age: -1 on "How old are you?").
 // Main complaint, Diet, Wife and Drinking branches no longer change empathy.
 
@@ -55,7 +53,7 @@ VAR empathy = 0
 // Changes empathy ONLY when count_it is true. This is to prevent empathy farming
 === function give_empathy(amount, count_it) ===
 { count_it:
-    ~ empathy = empathy + amount
+    ~ empathy = MIN(empathy + amount, 5)
 }
 // HOW REPEATS WORK: a knot's name inside a condition gives how many times it has been entered.
 // { Medications_Convo > 1: ... } makes sure that the player does not gain empathy if this knot has been asked more than once.
@@ -91,7 +89,6 @@ Current empathy: {empathy} #empathyscore
 + [Prescribed Medications] -> Prescribed_Medications
 + [Age] -> Age_Node
 + [Blood Pressure] -> Blood_Pressure
-+ [Auscultation Results] -> Auscultation_Node //to be removed IF PHYSICAL CAN ACCOUNT FOR THIS
 + [Oxygen Levels] -> Oxygen_Levels
 + [Medical Visit History] -> Visit_History
 + [Return to interviewing patient] -> Scene1_Player_Decision
@@ -143,21 +140,9 @@ Current empathy: {empathy}
 + [Return to chart] -> Look_at_Chart
 + [Return to interviewing patient] -> Scene1_Player_Decision
 
-=== Auscultation_Node ===
-After listening to Herbert's heart with a stethoscope, the following was noted: 
-S3 Gallop at apex
-You have reviewed Herbert's heart rate.#system_message
-You can now ask him about it later. #system_message
-Current empathy: {empathy} 
-~ heartrate_chart_question = true
-
-+ [Return to chart] -> Look_at_Chart
-+ [Return to interviewing patient] -> Scene1_Player_Decision
-
-
 === Oxygen_Levels ===
 SpO2: 92%.
-You have reviewed Herbert's heart rate.#system_message
+You have reviewed Herbert's oxygen levels.#system_message
 You can now ask him about it later. #system_message
 Current empathy: {empathy} 
 ~ oxygen_chart_question = true
@@ -191,14 +176,13 @@ Current empathy: {empathy}
 //TO ASK THE GROUP -- do we want questions to be repeatable or do we want them to diseappar? SOLVED!
 
 * { bloodpressure_chart_question } [Ask about his blood pressure] -> bloodpressure_Convo
-* { heartrate_chart_question } [Ask about his heart rate] -> heartrate_Convo
 * { oxygen_chart_question } [Ask about his oxygen] -> oxygen_Convo
 * { history_chart_question } [Ask about his medical history] -> History_Convo
 * { age_chart_question } [Ask about his age] -> Age_Convo
 * { medications_chart_question } [Ask about his medications] -> Medications_Convo
 
 //esteban's button idea (kinda clunky how I had the check done but it works!
-+ { not bloodpressure_chart_question or not heartrate_chart_question or not oxygen_chart_question or not history_chart_question or not age_chart_question or not medications_chart_question } [Review the chart for more information] #checkchartagain -> Look_at_Chart 
++ { not bloodpressure_chart_question or not oxygen_chart_question or not history_chart_question or not age_chart_question or not medications_chart_question } [Review the chart for more information] #checkchartagain -> Look_at_Chart 
 + [Return to the Scene 1 menu] -> Scene1_Player_Decision
 
 //ALL TOPICS CLICKABLE BRANCHES
@@ -636,53 +620,6 @@ HERBERT: "Why are you asking me this?" #angry
 Current empathy: {empathy} 
 
 + [Continue] -> Nurse_Feedback("Be clear and professional when asking questions.")
-
-=== heartrate_Convo ===
-PLAYER: "I saw on your chart that someone was able to take down your heart rate."
-PLAYER: "And I see here that they noted a S3 Gallop at Apex."
-
-{ heartrate_Convo > 1:
-    HERBERT: "Are you seriously asking this again?" #angry #repeat_question
-    PLAYER: "Yes...?"
-- else:
-    HERBERT: "Excuse me?"
-}
-~ heartrate_question_asked = true
-Current empathy: {empathy} 
-PLAYER: "Seeing this..."
-+ ["It just means that there was an extra heart sound indicating ventricular overload."] 
-    ~ give_empathy(-1, heartrate_Convo == 1) 
-    -> heartrate_Convo_Response_1
-+ ["Let's just say it's a good thing you came here to get help."] 
-    ~ give_empathy(-1, heartrate_Convo == 1)
-    -> heartrate_Convo_Response_2
-+ ["Your heart is working harder than what might be considered normal."] 
-    ~ give_empathy(1, heartrate_Convo == 1) 
-    -> heartrate_Convo_Response_3
-
-=== heartrate_Convo_Response_1 ===
-HERBERT: "Whatever you say."
-Herbert looks absolutely confused, but doesn't say more. 
-Current empathy: {empathy} 
-
-+ [Continue] -> Nurse_Feedback("Try to use familiar language and terminology when speaking with patients.")
-
-
-=== heartrate_Convo_Response_2 ===
-HERBERT: "Whatever." #angry 
-Herbert looks annoyed but doesn't say more. #angry 
-Current empathy: {empathy} 
-
-+ [Continue] -> Nurse_Feedback("Try not to say something that could come off as rude.")
-
-
-=== heartrate_Convo_Response_3 ===
-HERBERT: "Is that what it means? That's good to know." #happy 
-PLAYER: "It is. You don't need to memorize the numbers or the terms, but it's always good to be self-aware of your condition."
-Current empathy: {empathy} 
-
-+ [Continue] -> Nurse_Feedback("Great job! You’re communicating with your patient very well.")
-
 
 === bloodpressure_Convo ===
 PLAYER: "Looking at your chart, I noticed your blood pressure was taken."

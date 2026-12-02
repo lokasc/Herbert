@@ -1,7 +1,10 @@
 import { Story } from "inkjs";
+import { CaseClock, type ClockSave } from "./clock";
 import { CHART_ROW_KNOT } from "./content";
+import { buildQuiz } from "./mcq";
 import type {
   Choice,
+  Confirm,
   InkValue,
   Line,
   Mode,
@@ -158,7 +161,6 @@ const TRACKED_KNOTS = [
   "Prescribed_Medications",
   "Age_Node",
   "Blood_Pressure",
-  "Auscultation_Node",
   "Oxygen_Levels",
   "Visit_History",
   "ScalyPlaques_Question",
@@ -172,7 +174,7 @@ const TRACKED_KNOTS = [
 
 /** localStorage key + format version for the saved game. Bump SAVE_VERSION when the shape below changes. */
 const SAVE_KEY = "herbert-save";
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 4;
 
 /**
  * Everything needed to put the player back exactly where they were: the two
@@ -194,7 +196,9 @@ interface SaveData {
   nurse: Line | null;
   ended: boolean;
   examStarted: boolean;
-  confirming: boolean;
+  confirming: Confirm | null;
+  answers: Record<string, number>;
+  clock: ClockSave;
   lineCounter: number;
   beatCounter: number;
 }
@@ -229,7 +233,11 @@ export class GameEngine {
   private toasts: Toast[] = [];
   private ended = false;
   private examStarted = false;
-  private confirming = false;
+  private confirming: Confirm | null = null;
+  /** Quiz answers: question id -> chosen option index. */
+  private answers: Record<string, number> = {};
+  /** Whole-case timer. Not part of the snapshot: it changes without any beat. */
+  clock = new CaseClock();
 
   constructor(json: StoryJson) {
     this.mainJson = json.main;
@@ -259,6 +267,8 @@ export class GameEngine {
         ended: this.ended,
         examStarted: this.examStarted,
         confirming: this.confirming,
+        answers: this.answers,
+        clock: this.clock.toSave(),
         lineCounter: this.lineCounter,
         beatCounter: this.beatCounter,
       };
@@ -299,6 +309,8 @@ export class GameEngine {
       this.ended = data.ended;
       this.examStarted = data.examStarted;
       this.confirming = data.confirming;
+      this.answers = data.answers;
+      this.clock = new CaseClock(data.clock);
       this.lineCounter = data.lineCounter;
       this.beatCounter = data.beatCounter;
       this.pendingMode = null;
@@ -312,6 +324,9 @@ export class GameEngine {
       return false;
     }
   }
+
+  /** Save outside a beat (tab hidden or closing), so the timer isn't lost. */
+  persist = () => this.save();
 
   // ---------- external store plumbing ----------
   subscribe = (fn: () => void) => {
@@ -353,8 +368,13 @@ export class GameEngine {
       visited,
       ended: this.ended,
       examStarted: this.examStarted,
-      confirmPhysical: this.confirming,
+      confirm: this.confirming,
+      quiz: this.mode === "debrief" ? this.quiz() : null,
     };
+  }
+
+  quiz() {
+    return buildQuiz(this.answers, (name) => this.main.getVar(name));
   }
 
   // ---------- lifecycle ----------
@@ -371,7 +391,9 @@ export class GameEngine {
     this.toasts = [];
     this.ended = false;
     this.examStarted = false;
-    this.confirming = false;
+    this.confirming = null;
+    this.answers = {};
+    this.clock = new CaseClock();
     this.exam = null;
     this.main = new StoryRunner(this.mainJson, (s) => this.onSwitch(s));
     this.runBeat();
@@ -423,6 +445,10 @@ export class GameEngine {
       this.syncEmpathyBack();
       this.mode = "debrief";
     }
+
+    // The timer runs from the first time the chart is reachable until the quiz.
+    if (this.mode === "debrief") this.clock.stop();
+    else if (this.mode === "base" || this.mode === "chart") this.clock.start();
   }
 
   // ---------- player actions ----------
@@ -476,26 +502,29 @@ export class GameEngine {
 
   /**
    * "Physical exam" tag. The trip is one-way (it ends the interview), so the
-   * nurse asks first; see confirmPhysical()/cancelPhysical().
+   * nurse asks first; see confirmPhysical()/cancelConfirm().
    */
   requestPhysical() {
     if (this.phase !== "main" || this.mode !== "base") return;
-    this.confirming = true;
+    this.confirming = "physical";
     this.emit();
   }
 
-  cancelPhysical() {
-    this.confirming = false;
+  /** "Not yet": close whichever question the nurse is asking. */
+  cancelConfirm() {
+    this.confirming = null;
     this.emit();
   }
 
   /** The player said yes: start the exam story. There is no way back. */
   confirmPhysical() {
-    if (!this.confirming || this.phase !== "main") return;
-    this.confirming = false;
+    if (this.confirming !== "physical" || this.phase !== "main") return;
+    this.confirming = null;
     this.phase = "exam";
     this.exam = new StoryRunner(this.examJson, (s) => this.onSwitch(s));
-    this.exam.setVar("empathy", Number(this.main.getVar("empathy") ?? 0));
+    // The two inks are separate stories: hand over what the exam ink reads.
+    for (const name of ["empathy", "medications_question_asked", "oxygen_question_asked"])
+      this.exam.setVar(name, this.main.getVar(name));
     this.mode = "interview"; // consent question is a normal dialogue card
     this.runBeat();
     this.examStarted = true;
@@ -504,7 +533,7 @@ export class GameEngine {
 
   /** Click on a body hotspot: jump straight to its knot (like StartChart does). */
   examine(knot: string) {
-    if (this.phase !== "exam" || !this.exam || this.mode !== "explore") return;
+    if (this.phase !== "exam" || !this.exam || this.mode !== "explore" || this.confirming) return;
     this.mode = "interview";
     this.exam.goTo(knot);
     // Examination dialogue never calls switchState, so it stays in dialogue
@@ -513,11 +542,27 @@ export class GameEngine {
     this.emit();
   }
 
+  /** "End exam" tag. There is no way back from the quiz, so the nurse asks first. */
+  requestEndExam() {
+    if (this.phase !== "exam" || this.mode !== "explore") return;
+    this.confirming = "endExam";
+    this.emit();
+  }
+
+  /** The player said yes: finish the exam story, which opens the quiz. */
   endExam() {
-    if (this.phase !== "exam" || !this.exam) return;
+    if (this.confirming !== "endExam" || !this.exam) return;
+    this.confirming = null;
     this.mode = "interview";
     this.exam.goTo("End_Exam");
     this.runBeat();
+    this.emit();
+  }
+
+  /** Quiz: lock in an answer. One shot per question, no going back. */
+  answerQuestion(id: string, option: number) {
+    if (this.mode !== "debrief" || this.quiz().current?.id !== id) return;
+    this.answers = { ...this.answers, [id]: option };
     this.emit();
   }
 

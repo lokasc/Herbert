@@ -1,9 +1,11 @@
+import type { QuizState } from "./mcq";
+
 export type Mode =
   | "interview" // dialogue card (also used for exam dialogue + intro)
   | "chart" // clipboard
   | "base" // main menu: patient + bottom bar
   | "explore" // physical exam: pan / zoom / click body parts
-  | "debrief"; // exam finished
+  | "debrief"; // exam finished: quiz, then results
 
 export type Phase = "main" | "exam";
 
@@ -30,6 +32,9 @@ export interface Toast {
   text: string;
 }
 
+/** The one-way steps: into the physical exam, and out of it into the quiz. */
+export type Confirm = "physical" | "endExam";
+
 export type InkValue = string | number | boolean | null;
 
 export interface Snapshot {
@@ -53,6 +58,8 @@ export interface Snapshot {
   ended: boolean;
   /** Has the player completed the consent question in the exam? */
   examStarted: boolean;
-  /** The nurse is asking "are you sure?" before the one-way trip to the exam. */
-  confirmPhysical: boolean;
+  /** The nurse is asking "are you sure?" before a one-way step. */
+  confirm: Confirm | null;
+  /** The end-of-case quiz; only set once the exam is over. */
+  quiz: QuizState | null;
 }

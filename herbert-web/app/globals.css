@@ -311,7 +311,11 @@ button {
   cursor: pointer;
 }
 .card--folder .card__scroll {
-  padding: 19cqw 11cqw 9cqw 8.5cqw;
+  /* A margin, not padding, keeps scrolled text from running over the folder's
+     clip and "Herbert" label. */
+  margin: 17cqw 0 5cqw;
+  padding: 2cqw 11cqw 4cqw 8.5cqw;
+  mask-image: linear-gradient(transparent, #000 2cqw);
 }
 
 .card--chart {
@@ -519,25 +523,45 @@ button {
   margin: 0 0 4cqw;
   color: var(--herbert);
 }
-.debrief__list {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 4cqw;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.4cqw 3cqw;
-  font-size: 4.4cqw;
-  color: var(--ink-soft);
-}
-.debrief__list .is-done {
-  color: var(--you);
-}
-.debrief__list em {
-  font-size: 3.4cqw;
-}
 .debrief__score {
   font-size: 5.4cqw;
   margin: 0;
+}
+
+/* quiz + results (barebones until the UI is designed) */
+.quiz__progress {
+  margin: 0 0 2cqw;
+  font-size: 3.6cqw;
+  color: var(--ink-soft);
+}
+.quiz__prompt {
+  margin: 0;
+  font-size: 5cqw;
+  line-height: 1.35;
+}
+.quiz__results {
+  margin: 3cqw 0 0;
+  padding-left: 5cqw;
+  list-style: decimal;
+  font-size: 4cqw;
+  line-height: 1.35;
+}
+.quiz__results li {
+  margin-bottom: 2.4cqw;
+}
+.quiz__results small {
+  display: block;
+  font-size: 3.5cqw;
+  font-weight: 700;
+}
+.quiz__results .is-correct small {
+  color: var(--you);
+}
+.quiz__results .is-wrong small {
+  color: #8c2f20;
+}
+.quiz__results .is-locked small {
+  color: var(--ink-soft);
 }
 
 /* ---------- nurse ---------- */
@@ -997,7 +1021,7 @@ button {
   z-index: 40;
   top: 14cqw;
   left: 2cqw;
-  width: 50cqw;
+  width: 64cqw;
   max-height: 60cqh;
   overflow: auto;
   background: rgba(20, 20, 24, 0.9);
@@ -1032,8 +1056,22 @@ button {
 .debug dt {
   opacity: 0.8;
 }
+.debug dd {
+  white-space: nowrap;
+}
 .debug .is-true dd {
   color: #8ee6a0;
+}
+.debug h3 {
+  margin: 1.5cqw 0 0.5cqw;
+  font-size: inherit;
+  color: #9bd;
+}
+.debug p {
+  margin: 0.5cqw 0;
+}
+.debug .debug__timer.is-over {
+  color: #ff9c8a;
 }
 
 /* ---------- motion ---------- */

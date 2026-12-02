@@ -69,6 +69,16 @@ function GameView({ engine }: { engine: GameEngine }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [engine]);
 
+  // The case timer only reaches storage when the game saves; catch reloads and tab closes.
+  useEffect(() => {
+    window.addEventListener("pagehide", engine.persist);
+    document.addEventListener("visibilitychange", engine.persist);
+    return () => {
+      window.removeEventListener("pagehide", engine.persist);
+      document.removeEventListener("visibilitychange", engine.persist);
+    };
+  }, [engine]);
+
   const worldStyle = exploring
     ? { transform: `translate(${pz.x}px, ${pz.y}px) scale(${pz.z})` }
     : undefined;
@@ -80,7 +90,7 @@ function GameView({ engine }: { engine: GameEngine }) {
           ref={stageRef}
           className="stage"
           data-mode={snap.mode}
-          data-nurse={snap.nurse || snap.confirmPhysical ? "1" : "0"}
+          data-nurse={snap.nurse || snap.confirm ? "1" : "0"}
           data-dragging={dragging ? "1" : "0"}
         >
           <div className="world" style={worldStyle}>
