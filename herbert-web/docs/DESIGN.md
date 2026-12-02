@@ -19,7 +19,7 @@ reference. Nothing here is committed yet.
 | **Patient chart** | `Look_at_Chart` + each chart node | Clipboard. Rows are a vertical list; opening one writes its text on the sheet |
 | **Nurse feedback** | `Nurse_Feedback` + NurseButton | Portrait + speech bubble over everything, tap to dismiss |
 | **Physical exam** | free camera + `SymptomHitbox` colliders | Pan/zoom canvas; invisible hotspots over body parts |
-| **Debrief** | `McqDebrief` / `ScoringScreen` stubs | One simple end-of-exam card (findings + empathy) — placeholder |
+| **Quiz + results** | `McqDebrief` / `ScoringScreen` stubs | Barebones quiz in the interview folder, then score breakdown (see §4b) |
 
 ### Interaction language
 * **Hover** — tags/chart icon grow and tilt slightly (the "make the bottom
@@ -48,8 +48,8 @@ lib/game/engine.ts   GameEngine = the "Ink wrapper"        ▼
 
 * **`lib/game/engine.ts`** is framework-free (no React). It owns the ink
   stories and exposes an immutable `Snapshot` plus actions
-  (`choose`, `advanceLine`, `openChart`, `openInterview`, `startPhysical`,
-  `examine(knot)`, `endExam`, `dismissNurse`, `reset` …).
+  (`choose`, `advanceLine`, `openChart`, `openInterview`, `requestPhysical`,
+  `examine(knot)`, `requestEndExam`, `dismissNurse`, `reset` …).
 * Ink is pumped **one beat at a time** — run until the next choice — and each
   output line is classified (speaker prefix `Player:`/`Herbert:`/`Nurse:`,
   tags). This replaces Unity's click-per-`Continue()` loop; the UI then steps
@@ -73,7 +73,7 @@ lib/game/engine.ts   GameEngine = the "Ink wrapper"        ▼
 | `chart` | clipboard | `switchState("chart")` |
 | `base` | bottom bar | `switchState("base")` |
 | `explore` | exam HUD + hotspots, pan/zoom | `switchState("explore")` (web-added, see §3) |
-| `debrief` | summary card | exam story reaches `END` |
+| `debrief` | quiz, then results | exam story reaches `END` |
 
 Nurse lines (`#nursenotification`) are not a mode: they overlay the current
 card; dismissing auto-picks the lone `[Continue]` choice that follows.
@@ -85,7 +85,7 @@ components/          Game (loader + stage), Patient, DialogueCard, ChartSheet,
                      Overlays (nurse, toasts, bottom bar, exam HUD, debrief,
                      sound, debug), Marker (highlighter button)
 hooks/               useTypewriter, usePanZoom
-lib/game/            engine, types, content (hotspots, chart rows)
+lib/game/            engine, types, content (hotspots, chart rows), mcq, clock
 ink/                 working copies of the .ink files
 scripts/             build-ink, sync-ink-from-unity
 public/assets/       optimized copies of the Unity art (webp) + music
@@ -99,18 +99,28 @@ Tags (from the header of `ChartAndInterview.ink`): `#nursenotification`,
 `#checkchartagain` (chart shortcut choice style).
 
 Variables are read live from ink (debug panel, chart ✓, exam progress).
-Press **`** (backtick) or open `/?debug` to see every variable and hotspot
-outlines. **Ctrl+Shift+R** restarts (Unity's Ctrl+R).
+Press **`** (backtick) or open `/?debug` to see the case timer, quiz tier
+points, every variable and hotspot outlines. **Ctrl+Shift+R** restarts (Unity's Ctrl+R).
 
-### Web-only edits to `PhysicalExam.ink` (Unity file untouched)
-1. Added `EXTERNAL switchState(stateName)`.
-2. Added `-> Ask_Permission_Examine_Question` as the entry point (the Unity
-   copy has no top-level divert, so it would fall into `Nurse_Feedback`).
-3. Added `{switchState("explore")}` at the top of `Physical_Exam` — the hub
-   knot now means "show the body, wait for a click".
+### Where the ink comes from
+`ink/` holds the latest Drive versions (`Herbert_Scene1_1125.ink` and
+`PhysicalExam4.ink`) plus these edits, which should go back to the writers:
 
-`npm run sync-ink` overwrites `ink/` from `../Assets/Ink` — re-apply these
-three lines (or move them into the Unity file so both stay identical).
+1. Auscultation chart row and heart-rate interview topic removed (the S3 is
+   found in the physical exam).
+2. `give_empathy` caps empathy at 5, in both files.
+3. Exam: four choices had their `~ give_empathy` line *after* the divert, so it
+   never ran; the divert now comes last.
+4. Exam: JVD choices are sticky (`+`), because the neck can be tapped again.
+5. Exam: typo "separatio" fixed.
+6. Exam: "I’m as stupid as you think" → "I’m **not** as stupid as you think".
+7. Chart: the oxygen row said "reviewed Herbert's heart rate" → "oxygen levels".
+
+The engine copies `empathy`, `medications_question_asked` and
+`oxygen_question_asked` from the interview story into the exam story.
+
+`npm run sync-ink` overwrites `ink/` with the **older** files in
+`../Assets/Ink`, so don't run it unless Unity has been brought up to date.
 
 ### Things noticed in the ink (not changed)
 * `Patient_Introduction` is never reached in Unity; the web plays it.
@@ -125,7 +135,6 @@ three lines (or move them into the Unity file so both stay identical).
   ``questions``.``; `Other_Symptoms_Question` first choice has an unmatched `"`.
 * `Drinking_Question_Response_3` (orange juice…) is unreachable — option 3
   points at `Response_1`.
-* `Auscultation_Node` is marked "to be removed if physical can account for this".
 
 ## 4. Physical exam
 
@@ -135,16 +144,57 @@ abdomen→swelling, arm→scaly plaques, hand→clubbing. Hotspots are invisible
 until hovered (label + glow); examined ones get a green ring. Wheel/pinch zoom
 (1–3.5×), drag/one-finger pan, WASD/arrows, +/−. A drag never counts as a
 click. Flow: consent question → body → click part → dialogue + nurse feedback →
-back to body → **End exam** (→ `End_Exam` → debrief).
+back to body → **End exam** → the nurse asks "Are you sure? After this, I will be
+asking you a few questions about the patient." → *Yes, end the physical exam*
+(→ `End_Exam` → debrief) / *Not yet*.
 
 **The physical exam is one-way.** Tapping *Physical exam ›* makes the nurse ask,
 in the same portrait + bubble as her feedback: "Going to the physical
 examination will end the patient interview and you won't be able to go back. Are
 you sure?" — *Yes, start the physical exam* / *Not yet*. The nurse overlay is
 modal (the dimmed scene is not clickable). After *Yes* there is no bedside
-menu, chart or interview any more (`engine.requestPhysical → confirmPhysical`);
+menu, chart or interview any more (`engine.requestPhysical → confirmPhysical`; leaving the exam is
+`requestEndExam → endExam`);
 the only exits are **End exam** and, from the debrief, **Start over**.
 The zoom controls are cardboard tags to match the rest of the UI.
+
+## 4b. Quiz and scoring
+
+`lib/game/mcq.ts` holds the questions, answer key and gates. Questions and key
+come from the "MCQ" tab of the NPC Narrative doc. **Every question is worth 1**;
+score = correct / **all** 11 questions x 100. A question that was never unlocked
+isn't shown and counts as missed.
+
+Only the questions that tab gives a VAR for are gated. The "tier" column is
+**not scored**: it is the Systems Bible importance of the closest bank question,
+shown in the debug panel (with the score it would give) for the team to discuss.
+
+| Question | Shown when | Tier (debug only) |
+|---|---|---|
+| Why the diet declined | `wife_topics_question` | 1 |
+| Main complaint | `main_complaint_topics_question` | 2 |
+| Other symptoms | `other_complaint_topics_question` | 2 |
+| Drinking history | `drinking_topics_question` | 1 |
+| Preferred way to get information | always | 1 |
+| Fluid retention | always | 3 |
+| Lung crackles | always | 2 |
+| Finger clubbing | always | 2 |
+| Breathing position | always | 3 |
+| Goal before next visit | always | 2 |
+| Diagnosis | always | 5 |
+
+Empathy is a separate system: no question is locked behind the empathy score.
+
+### Case timer
+
+`lib/game/clock.ts`. Counts up from the end of the intro (when the chart becomes
+reachable) and stops when the quiz starts, as in the scoring doc. No doc sets a
+length, so the budget is **5 minutes**. Nothing happens when it runs out, and
+with no scene clock art it only shows in the debug panel. It is saved with the
+game and counts only while the game is open.
+
+Not built: scene clock, expiry behaviour, the two empathy time stops and the MCQ
+countdown (all three are blank in the Systems Bible), gift panel.
 
 ## 5. Art status / known gaps
 
@@ -168,14 +218,15 @@ The zoom controls are cardboard tags to match the rest of the UI.
 
 1. ~~**Desktop layout.**~~ **Decided: keep the portrait column** (faithful to
    the Unity scene, works on phones; desktop gets side margins).
-2. **Should the empathy score be visible** during play, or only at the end?
-   It is hidden now (the ink "Current empathy" lines are debug).
+2. ~~**Should the empathy score be visible?**~~ **Decided: debug panel only.**
+   The player will see it through the gift panel (not built yet).
 3. **Repeatable topics** (ink comment "TO ASK THE GROUP"): main topics are `*`
    (vanish) vs chart follow-ups `+` (sticky). The UI just follows ink.
 4. **Exam discoverability.** Hotspots are hidden like Unity's colliders. If
    players struggle, add a "tap to reveal hints" toggle (the debug outline
    already exists).
-5. **MCQ debrief + scoring** phases are still placeholders.
+5. **Quiz UI**, the scene clock and gifts are not designed yet. What should
+   happen at 5:00, and how long is the quiz countdown?
 6. **Persistence / analytics** (save progress, send scores to an instructor)?
 
 ## 7. Running it

@@ -16,7 +16,7 @@ NURSE: "{line}" #nursenotification
 
 === function give_empathy(amount, count_it) ===
 { count_it:
-    ~ empathy = empathy + amount
+    ~ empathy = MIN(empathy + amount, 5)
 }
 
 === Ask_Permission_Examine_Question ===
@@ -34,7 +34,7 @@ PLAYER: "For this part of the examination, I need to take a closer look at your 
 === Examine_Torso_Response_1 ===
 HERBERT: "Sure thing." 
 Current empathy: {empathy} #empathyscore
-+ [Continue] -> Nurse_Feedback("Good job!")
++ [Continue] -> Nurse_Feedback("Great job considering Herbert’s feelings.")
 
 === Examine_Torso_Response_2 ===
 HERBERT: "It’s fine. I'm not a kid." #angry
@@ -68,12 +68,14 @@ What would you like to examine?
 PLAYER: "There's some swelling in your abdomen."
 HERBERT: "Why is that happening?"
 
-+ {medications_question_asked}["This is what happens when you skip your water pill"] -> Abdomen_Response_1
++ {medications_question_asked}["This is what happens when you skip your water pill"]
     ~ give_empathy(-1, Abdomen_Question == 1)
+    -> Abdomen_Response_1
 + {not medications_question_asked}["Have you been taking your water pill?"] -> Abdomen_Response_1_2
 + ["You've been retaining fluid more than normal"] -> Abdomen_Response_2
-+ ["If you ate more vegetables it would go away"] -> Abdomen_Response_3
++ ["If you ate more vegetables it would go away"]
     ~ give_empathy(-1, Abdomen_Question == 1)
+    -> Abdomen_Response_3
 
 === Abdomen_Response_1 ===
 Herbert looks ashamed.
@@ -88,7 +90,7 @@ HERBERT: "It makes me get up so many times to use the bathroom."
 === Abdomen_Response_2 ===
 HERBERT: "Is that why my weight has gone up?"
 PLAYER: "It certainly could be."
-+ [Continue] -> Nurse_Feedback("Good job!")
++ [Continue] -> Nurse_Feedback("Great job! You’re communicating with your patient very well.")
 
 === Abdomen_Response_3 ===
 HERBERT: "Really?"
@@ -153,9 +155,9 @@ HERBERT: "Okay."
 PLAYER: "I notice a distention here on your neck."
 HERBERT: "You mean the lump? What does it mean?"
 ~ JVD_examined = true
-* ["Nothing, it’s probably just some age-related swelling"] -> JVD_Response_1
-* ["It means blood might be backed up here. Do you find it harder to breathe at this angle?"] -> JVD_Response_2
-* ["It means you have a 5cm jugular venous distention at a 45 degree angle"] -> JVD_Response_3
++ ["Nothing, it’s probably just some age-related swelling"] -> JVD_Response_1
++ ["It means blood might be backed up here. Do you find it harder to breathe at this angle?"] -> JVD_Response_2
++ ["It means you have a 5cm jugular venous distention at a 45 degree angle"] -> JVD_Response_3
 
 === JVD_Response_1 ===
 HERBERT: "Phew. I was a bit worried about that."
@@ -164,7 +166,7 @@ HERBERT: "Phew. I was a bit worried about that."
 === JVD_Response_2 ===
 HERBERT: "Yes it’s much harder."
 PLAYER: "Okay, I’ll note that."
-+ [Continue] -> Nurse_Feedback("Good job!")
++ [Continue] -> Nurse_Feedback("Great job! You got the information you needed!")
 
 === JVD_Response_3 ===
 Herbert looks completely lost.
@@ -176,12 +178,12 @@ HERBERT: "Huh?"
 ~ clubbing_examined = true
 + ["It’s often caused by low oxygen levels"] -> Clubbing_Response_1
 + ["It’s probably just bloating. Did you have salty food recently?"] -> Clubbing_Response_2
-+ ["You have severe digital clubbing and nail separatio"] -> Clubbing_Response_3
++ ["You have severe digital clubbing and nail separation"] -> Clubbing_Response_3
 
 === Clubbing_Response_1 ===
 HERBERT: "Ah ok. Because of my breathing?"
 PLAYER: "That seems to be related, yes."
-+ [Continue] -> Nurse_Feedback("Good job!")
++ [Continue] -> Nurse_Feedback("Great job communicating with your patient!")
 
 === Clubbing_Response_2 ===
 HERBERT: "Yes. So that’s why."
@@ -195,14 +197,16 @@ Herbert frowns in confusion.
 PLAYER: "I hear some crackles in your lungs."
 HERBERT: "Yeah what causes that?"
 ~ bibasilarCrackles_examined = true
-+ ["It’s too complicated to explain, you probably wouldn’t understand"] -> Crackles_Response_1
++ ["It’s too complicated to explain, you probably wouldn’t understand"]
     ~ give_empathy(-1, BibasilarCrackles_Question == 1)
-+ ["It’s basically fluid build-up in the lungs"] -> Crackles_Response_2
+    -> Crackles_Response_1
++ ["It’s basically fluid build-up in the lungs"]
     ~ give_empathy(1, BibasilarCrackles_Question == 1)
+    -> Crackles_Response_2
 + ["Frankly it means your lungs may be permanently damaged"] -> Crackles_Response_3
 
 === Crackles_Response_1 ===
-HERBERT: "I’m as stupid as you think." #angry
+HERBERT: "I’m not as stupid as you think." #angry
 Current empathy: {empathy} #empathyscore
 + [Continue] -> Nurse_Feedback("Avoid sounding judgemental or condescending.")
 

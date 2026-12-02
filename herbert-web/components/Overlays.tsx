@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "./GameContext";
 import { Marker } from "./Marker";
+import { CASE_TIME_LIMIT_MS } from "@/lib/game/clock";
 import { EXAM_FINDINGS, nurseMood } from "@/lib/game/content";
 
 /** Nurse feedback: portrait + speech card; tap to dismiss. */
@@ -30,30 +31,44 @@ export function NurseCard() {
   );
 }
 
+const CONFIRM_COPY = {
+  physical: {
+    label: "Go to the physical examination?",
+    text: "Going to the physical examination will end the patient interview and you won\u2019t be able to go back. Are you sure?",
+    yes: "Yes, start the physical exam",
+  },
+  endExam: {
+    label: "End the physical examination?",
+    text: "Are you sure? After this, I will be asking you a few questions about the patient.",
+    yes: "Yes, end the physical exam",
+  },
+} as const;
+
 /**
- * "Are you sure?" before the one-way trip to the physical exam, asked by the
- * nurse (same portrait + bubble as her feedback) with highlightable answers.
+ * "Are you sure?" before a one-way step, asked by the nurse (same portrait +
+ * bubble as her feedback) with highlightable answers.
  */
 export function NurseConfirm() {
   const { engine, snap } = useGame();
-  if (!snap.confirmPhysical) return null;
+  const kind = snap.confirm;
+  if (!kind) return null;
+  const copy = CONFIRM_COPY[kind];
   return (
-    <div className="nurse nurse--confirm" role="alertdialog" aria-label="Go to the physical examination?">
+    <div className="nurse nurse--confirm" role="alertdialog" aria-label={copy.label}>
       <span className="nurse__portrait">
         <img src="/assets/nurse/default.webp" alt="" draggable={false} />
       </span>
       <span className="nurse__bubble">
         <span className="nurse__who">Nurse</span>
-        <span className="nurse__text">
-          Going to the physical examination will end the patient interview and you won&rsquo;t be able
-          to go back. Are you sure?
-        </span>
+        <span className="nurse__text">{copy.text}</span>
         <ul className="choices choices--confirm">
           <li className="choices__item choices__item--option">
-            <Marker onClick={() => engine.confirmPhysical()}>Yes, start the physical exam</Marker>
+            <Marker onClick={() => (kind === "physical" ? engine.confirmPhysical() : engine.endExam())}>
+              {copy.yes}
+            </Marker>
           </li>
           <li className="choices__item choices__item--back">
-            <Marker onClick={() => engine.cancelPhysical()}>Not yet</Marker>
+            <Marker onClick={() => engine.cancelConfirm()}>Not yet</Marker>
           </li>
         </ul>
       </span>
@@ -202,7 +217,7 @@ export function ExamHud({
   const found = EXAM_FINDINGS.filter((h) => snap.visited[h.knot]).length;
   return (
     <>
-      <button type="button" className="tag tag--end" onClick={() => engine.endExam()}>
+      <button type="button" className="tag tag--end" onClick={() => engine.requestEndExam()}>
         <span className="tag__face">
           <img src="/assets/ui/tag.webp" alt="" draggable={false} />
           <span className="tag__label">End exam</span>
@@ -239,29 +254,64 @@ export function ExamHud({
   );
 }
 
-/** Shown when the exam ink reaches END (the web stand-in for the unbuilt MCQ / scoring phases). */
+const OUTCOME_LABEL = {
+  correct: "Correct",
+  wrong: "Wrong",
+  locked: "Never unlocked",
+  open: "Unanswered",
+} as const;
+
+/**
+ * Shown when the exam ink reaches END: the quiz, one question at a time, then
+ * the results. Deliberately barebones (interview folder styling) until the UI
+ * is designed. Questions and scoring live in lib/game/mcq.ts.
+ */
 export function Debrief() {
   const { engine, snap } = useGame();
+  const quiz = snap.quiz;
+  if (!quiz) return null;
+  const q = quiz.current;
   return (
     <section className="card card--folder card--debrief">
-      <div className="card__scroll">
-        <h2 className="debrief__title">Examination complete</h2>
-        <ul className="debrief__list">
-          {EXAM_FINDINGS.map((h) => (
-            <li key={h.id} className={snap.visited[h.knot] ? "is-done" : ""}>
-              <span aria-hidden>{snap.visited[h.knot] ? "✓" : "○"}</span> {h.label}
-              {!snap.visited[h.knot] && <em> — not examined</em>}
-            </li>
-          ))}
-        </ul>
-        <p className="debrief__score">
-          Empathy score <strong>{snap.empathy}</strong>
-        </p>
-        <ul className="choices">
-          <li className="choices__item choices__item--option">
-            <Marker onClick={() => engine.reset()}>Start over</Marker>
-          </li>
-        </ul>
+      <div className="card__scroll" key={q?.id ?? "results"}>
+        {q ? (
+          <>
+            <p className="quiz__progress">
+              Question {quiz.position} of {quiz.unlockedCount}
+            </p>
+            <h2 className="quiz__prompt">{q.prompt}</h2>
+            <ul className="choices">
+              {q.options.map((text, i) => (
+                <li key={text} className="choices__item choices__item--option">
+                  <Marker onClick={() => engine.answerQuestion(q.id, i)}>{text}</Marker>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <>
+            <h2 className="debrief__title">Results</h2>
+            <p className="debrief__score">
+              Score <strong>{quiz.score}</strong> / 100
+            </p>
+            <p className="quiz__progress">
+              {quiz.earned} of {quiz.total} correct
+            </p>
+            <ol className="quiz__results">
+              {quiz.rows.map(({ question, outcome }) => (
+                <li key={question.id} className={`is-${outcome}`}>
+                  {question.prompt}
+                  <small>{OUTCOME_LABEL[outcome]}</small>
+                </li>
+              ))}
+            </ol>
+            <ul className="choices">
+              <li className="choices__item choices__item--option">
+                <Marker onClick={() => engine.reset()}>Start over</Marker>
+              </li>
+            </ul>
+          </>
+        )}
       </div>
     </section>
   );
@@ -316,7 +366,57 @@ export function SoundToggle() {
   );
 }
 
-/** Backtick toggles: live view of every ink variable (the team's debug window). */
+function minutes(ms: number) {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** The case timer. Debug only until there is a clock in the scene. */
+function DebugTimer() {
+  const { engine } = useGame();
+  const [elapsed, setElapsed] = useState(() => engine.clock.elapsedMs());
+  useEffect(() => {
+    const t = setInterval(() => setElapsed(engine.clock.elapsedMs()), 250);
+    return () => clearInterval(t);
+  }, [engine]);
+  const left = CASE_TIME_LIMIT_MS - elapsed;
+  return (
+    <p className={left < 0 ? "debug__timer is-over" : "debug__timer"}>
+      timer {minutes(elapsed)} / {minutes(CASE_TIME_LIMIT_MS)} ·{" "}
+      {left < 0 ? `over by ${minutes(-left)}` : `${minutes(left)} left`} · {engine.clock.status}
+    </p>
+  );
+}
+
+/** Every quiz question with its proposed tier points, next to the flat score. */
+function DebugQuiz() {
+  const { engine } = useGame();
+  const quiz = engine.quiz();
+  return (
+    <>
+      <h3>quiz (* gated) · tier pts not scored</h3>
+      <dl>
+        {quiz.rows.map(({ question, outcome }, i) => (
+          <div key={question.id} className={outcome === "locked" ? "" : "is-true"}>
+            <dt>
+              Q{i + 1} {question.id}
+              {question.unlockedBy ? " *" : ""}
+            </dt>
+            <dd>
+              tier {question.tierPoints} · {outcome === "open" ? "unlocked" : outcome}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        score {quiz.earned}/{quiz.total} = {quiz.score} · by tier {quiz.tier.earned}/
+        {quiz.tier.total} = {quiz.tier.score}
+      </p>
+    </>
+  );
+}
+
+/** Backtick toggles: timer, quiz points and every ink variable (the team's debug window). */
 export function DebugPanel() {
   const { engine, snap } = useGame();
   return (
@@ -325,6 +425,10 @@ export function DebugPanel() {
         <b>ink debug</b> · {snap.phase}/{snap.mode}
         <button type="button" onClick={() => engine.reset()}>restart</button>
       </header>
+      <DebugTimer />
+      <p>empathy {snap.empathy} · hidden from the player</p>
+      <DebugQuiz />
+      <h3>ink variables</h3>
       <dl>
         {Object.entries(snap.vars).map(([k, v]) => (
           <div key={k} className={v === true ? "is-true" : ""}>

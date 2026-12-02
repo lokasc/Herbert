@@ -9,7 +9,6 @@ export const CHART_ROW_KNOT: Record<string, string> = {
   "Prescribed Medications": "Prescribed_Medications",
   Age: "Age_Node",
   "Blood Pressure": "Blood_Pressure",
-  "Auscultation Results": "Auscultation_Node",
   "Oxygen Levels": "Oxygen_Levels",
   "Medical Visit History": "Visit_History",
 };
