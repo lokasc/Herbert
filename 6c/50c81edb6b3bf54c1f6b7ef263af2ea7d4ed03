@@ -1,0 +1,64 @@
+herbert-web/ink/PhysicalExam.ink
+  s_44c72a9e23f97a::t_e3b28beff83f5d 19,37,71,73,76,78,93,158-160,169,181,186,200,202-203,205
+  s_c6d65d1141e5c8::t_f24179381ab787 209
+herbert-web/app/globals.css
+  s_c6d65d1141e5c8::t_d590b2d487eacc 1024
+  s_44c72a9e23f97a::t_3fe392a272152c 526-534,537-557,560-561,563-564
+  s_c6d65d1141e5c8::t_c7d2195ef40562 314-318
+  s_c6d65d1141e5c8::t_f64d868ed347f2 1059-1061
+  s_c6d65d1141e5c8::t_f54954854bf360 1065-1075
+herbert-web/components/Game.tsx
+  s_c6d65d1141e5c8::t_f54954854bf360 72-81
+  s_c6d65d1141e5c8::t_4ce86adbef9027 93
+herbert-web/docs/DESIGN.md
+  s_c6d65d1141e5c8::t_0a1ef614d4d308 51-52,147-149,156-157,221-222
+  s_44c72a9e23f97a::t_ee53c9aa7f4e78 22,76,105-107,109-115,119-123,161-162,167,173
+  s_c6d65d1141e5c8::t_910e63cc542e8c 88,102-103
+  s_c6d65d1141e5c8::t_610ccf75ceae66 116-117,163-166,168-172,174-197,228-229
+  s_c6d65d1141e5c8::t_544e9dd28b0a77 118,198
+herbert-web/ink/ChartAndInterview.ink
+  s_44c72a9e23f97a::t_e3b28beff83f5d 27,35,56,185
+  s_c6d65d1141e5c8::t_30274ebe024224 145
+herbert-web/lib/game/mcq.ts
+  s_44c72a9e23f97a::t_1237c28ef04446 1-4,9,13-20,25-37,40-50,53-63,66-76,79-89,91-101,103-113,115-120,122-132,134-144,146-158,160-176,178-181,184-185,194-195,197-203,209-213,216-217
+  s_c6d65d1141e5c8::t_82e653fb32ccbb 5-8,10-12,21-24,38-39,51-52,64-65,77-78,90,102,114,121,133,145,159,177,182-183,186-193,196,204-208,214-215
+herbert-web/components/Overlays.tsx
+  s_44c72a9e23f97a::t_3fe392a272152c 67,264-268,271-273,276-297,299-303,305-314
+  s_c6d65d1141e5c8::t_f54954854bf360 6,39,41,63,66,71,260,369-396,398-402,404-419,428,430-431
+  s_c6d65d1141e5c8::t_e1925549688e82 304
+  s_c6d65d1141e5c8::t_dadde4efcc8dea 298,429
+  s_c6d65d1141e5c8::t_f64d868ed347f2 397,403
+  s_c6d65d1141e5c8::t_44c87a0b3b640a 34-38,40,42-46,48-49,53-55,57,68,220,257-259,261-263
+herbert-web/lib/game/types.ts
+  s_44c72a9e23f97a::t_3fe392a272152c 1-2,8,35-37,61-64
+herbert-web/lib/game/engine.ts
+  s_44c72a9e23f97a::t_3fe392a272152c 4,200,237-238,270,312,372,378-379,394-395,525-527,536,545-552,554-555,562-565
+  s_c6d65d1141e5c8::t_f54954854bf360 2,177,201,239-240,271,313,328-330,376-377,396,448-451,515
+  s_c6d65d1141e5c8::t_26a0a091ea4201 7,199,236,371,505,509,513-514,521-522,566-568
+herbert-web/lib/game/clock.ts
+  s_c6d65d1141e5c8::t_79e8086c99f68c 1-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6c50c81edb6b3bf54c1f6b7ef263af2ea7d4ed03",
+  "prompts": {},
+  "sessions": {
+    "s_44c72a9e23f97a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3792c6c1-781a-4c4e-b34c-aaccbc91e63a",
+        "model": "unknown"
+      },
+      "human_author": "esromerog <esromerog@gmail.com>"
+    },
+    "s_c6d65d1141e5c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d0696b2-ad8a-47b5-9168-cb2e2d0c0570",
+        "model": "unknown"
+      },
+      "human_author": "esromerog <esromerog@gmail.com>"
+    }
+  }
+}
