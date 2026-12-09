@@ -1,0 +1,26 @@
+herbert-web/app/globals.css
+  s_dcf363ce9ec599::t_e1b0f6512a7e15 738
+  s_dcf363ce9ec599::t_5c4c5a78e8de6c 519-535
+herbert-web/docs/DESIGN.md
+  s_dcf363ce9ec599::t_f1a25dda541c65 295-297
+herbert-web/components/DialogueCard.tsx
+  s_dcf363ce9ec599::t_5c4c5a78e8de6c 3,78,103-110,113-123,264-267
+  s_dcf363ce9ec599::t_a3a65498f9aa1b 111-112
+  s_dcf363ce9ec599::t_c9219188578bc1 268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9ee9207fd9727510a019293a86d26be5b29ab246",
+  "prompts": {},
+  "sessions": {
+    "s_dcf363ce9ec599": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee4549e0-599c-4e70-ac48-b4985c076584",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "esromerog <esromerog@gmail.com>"
+    }
+  }
+}
