@@ -7,8 +7,7 @@ VAR empathy = 0
 VAR medications_question_asked = false
 VAR oxygen_question_asked = false
 
-PLAYER: "Hi."
-+ [Continue] -> Ask_Permission_Examine_Question
+-> Ask_Permission_Examine_Question
 
 === Nurse_Feedback(line) ===
 NURSE: "{line}" #nursenotification 

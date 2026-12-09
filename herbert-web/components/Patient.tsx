@@ -19,6 +19,9 @@ export function Patient() {
   const emotion = line?.speaker === "herbert" ? line.emotion : undefined;
   const exploring = snap.mode === "explore";
 
+  // Hotspots that share a knot (the two lungs) highlight together.
+  const [hotKnot, setHotKnot] = useState<string | null>(null);
+
   // blink: eye1 -> eye4 (closed) -> eye1, every few seconds
   const [blink, setBlink] = useState(false);
   useEffect(() => {
@@ -83,14 +86,23 @@ export function Patient() {
         </div>
 
         {exploring &&
-          HOTSPOTS.map((h) => {
+          HOTSPOTS.map((h, i) => {
             const found = snap.visited[h.knot];
+            // Only the first hotspot of a knot carries the label (and is announced).
+            const primary = HOTSPOTS.findIndex((o) => o.knot === h.knot) === i;
             return (
               <button
                 key={h.id}
                 type="button"
-                aria-label={h.label}
-                className={`hotspot ${found ? "is-found" : ""}`}
+                aria-label={primary ? `${h.label}${found ? " (examined)" : ""}` : undefined}
+                aria-hidden={primary ? undefined : true}
+                tabIndex={primary ? undefined : -1}
+                aria-disabled={found || undefined}
+                className={`hotspot ${found ? "is-found" : ""} ${hotKnot === h.knot ? "is-hot" : ""}`}
+                onPointerEnter={() => setHotKnot(h.knot)}
+                onPointerLeave={() => setHotKnot((k) => (k === h.knot ? null : k))}
+                onFocus={() => setHotKnot(h.knot)}
+                onBlur={() => setHotKnot((k) => (k === h.knot ? null : k))}
                 style={{
                   left: `${h.x - h.w}%`,
                   top: `${h.y - h.h}%`,
@@ -99,7 +111,12 @@ export function Patient() {
                 }}
                 onClick={() => engine.examine(h.knot)}
               >
-                <span className="hotspot__label">{h.label}</span>
+                {primary && (
+                  <span className="hotspot__label">
+                    {found ? "\u2713 " : ""}
+                    {h.label}
+                  </span>
+                )}
               </button>
             );
           })}

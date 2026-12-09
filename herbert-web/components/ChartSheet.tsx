@@ -1,8 +1,9 @@
 "use client";
 
 import { useGame } from "./GameContext";
-import { Marker } from "./Marker";
+import { NavButton, TopicButton } from "./Buttons";
 import { ChoiceList, choiceKind } from "./DialogueCard";
+import { ScrollArea } from "./ScrollArea";
 import { CHART_ROW_KNOT } from "@/lib/game/content";
 
 const KV = /^([A-Z][A-Za-z0-9 ]{1,24}):\s+(.+)$/;
@@ -20,7 +21,7 @@ export function ChartSheet() {
 
   return (
     <section className="card card--chart">
-      <div className="card__scroll">
+      <ScrollArea key={isHub ? "hub" : snap.beatId}>
         <h2 className="chart__title">Patient Chart</h2>
 
         {isHub ? (
@@ -39,13 +40,9 @@ export function ChartSheet() {
                     className={`chart__row ${seen ? "is-seen" : ""}`}
                     style={{ animationDelay: `${i * 50}ms` }}
                   >
-                    <span className="chart__tick" aria-hidden>
-                      {seen ? "✓" : ""}
-                    </span>
-                    <Marker onClick={() => engine.choose(c.index)}>{c.text}</Marker>
-                    <span className="chart__chev" aria-hidden>
-                      ›
-                    </span>
+                    <TopicButton seen={!!seen} onClick={() => engine.choose(c.index)}>
+                      {c.text}
+                    </TopicButton>
                   </li>
                 );
               })}
@@ -53,7 +50,9 @@ export function ChartSheet() {
             <ul className="choices choices--footer">
               {leave.map((c) => (
                 <li key={c.index} className={`choices__item choices__item--${choiceKind(c)}`}>
-                  <Marker onClick={() => engine.choose(c.index)}>{c.text}</Marker>
+                  <NavButton dir={choiceKind(c) === "back" ? "back" : "forward"} onClick={() => engine.choose(c.index)}>
+                    {c.text}
+                  </NavButton>
                 </li>
               ))}
             </ul>
@@ -78,7 +77,7 @@ export function ChartSheet() {
             <ChoiceList className="choices--footer" />
           </>
         )}
-      </div>
+      </ScrollArea>
     </section>
   );
 }

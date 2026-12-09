@@ -29,8 +29,29 @@ def load(path, fid):
         im = im.crop((int(x), int(im.height - y - h), int(x + w), int(im.height - y)))
     return im
 
-def world_of(s):
+# Pose tweaks on top of the prefab's rest pose: (dx, dy, rotation in degrees, CCW),
+# applied about the sprite's centre. The far (viewer's right) leg was drawn
+# crossed behind the near knee, which left its thigh's flat cut end showing; here
+# it hangs down from the thigh instead. Bounds below ignore these tweaks so the
+# figure box (and every hotspot placed in it) stays the same.
+POSE = {
+    "Left_shin": (0.62, -0.85, 40),
+    "Left_foot": (0.95, -1.0, 6),
+}
+
+def world_rest(s):
     return world(go2t[s["go"]])
+
+def world_of(s):
+    W = world_rest(s)
+    if s["name"] not in POSE:
+        return W
+    dx, dy, rot = POSE[s["name"]]
+    c, a = W[:2, 2].copy(), math.radians(rot)
+    R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+    T0 = np.array([[1, 0, -c[0]], [0, 1, -c[1]], [0, 0, 1]])
+    T1 = np.array([[1, 0, c[0] + dx], [0, 1, c[1] + dy], [0, 0, 1]])
+    return T1 @ R @ T0 @ W
 
 def uscale(W):
     return float(np.hypot(W[0, 0], W[1, 0]))
@@ -47,7 +68,7 @@ def place(s, im):
 
 # ---- bounds of everything (units) ----
 def corners(s, im):
-    W = world_of(s)
+    W = world_rest(s)
     w, h = im.width / 100, im.height / 100
     pts = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
     return [(W @ np.array([x, y, 1]))[:2] for x, y in pts]

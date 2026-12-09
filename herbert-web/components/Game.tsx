@@ -14,7 +14,6 @@ import {
   NurseCard,
   NurseConfirm,
   SoundToggle,
-  Toasts,
 } from "./Overlays";
 import { usePanZoom } from "@/hooks/usePanZoom";
 
@@ -90,6 +89,7 @@ function GameView({ engine }: { engine: GameEngine }) {
           ref={stageRef}
           className="stage"
           data-mode={snap.mode}
+          data-intro={snap.intro ? "1" : "0"}
           data-nurse={snap.nurse || snap.confirm ? "1" : "0"}
           data-dragging={dragging ? "1" : "0"}
         >
@@ -107,7 +107,6 @@ function GameView({ engine }: { engine: GameEngine }) {
 
           <NurseCard />
           <NurseConfirm />
-          <Toasts />
           <SoundToggle />
           {debug && <DebugPanel />}
         </div>

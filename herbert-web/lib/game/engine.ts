@@ -1,6 +1,6 @@
 import { Story } from "inkjs";
-import { CaseClock, type ClockSave } from "./clock";
-import { CHART_ROW_KNOT } from "./content";
+import { CaseClock, QUIZ_TIME_LIMIT_MS, type ClockSave } from "./clock";
+import { CHART_ROW_KNOT, EXAM_FINDINGS, HOTSPOTS, INTERVIEW_TOPICS, topicFromChoice } from "./content";
 import { buildQuiz } from "./mcq";
 import type {
   Choice,
@@ -11,13 +11,12 @@ import type {
   Phase,
   Snapshot,
   Speaker,
-  Toast,
 } from "./types";
 
 /**
  * Tag conventions used by the ink files (see header of ChartAndInterview.ink):
  *   #nursenotification  line is the nurse's feedback
- *   #system_message     small notification ("You discovered ...")
+ *   #system_message     in-game notification ("You can now review ..."): not shown, dropped
  *   #empathyscore       debug line ("Current empathy: N") — never shown to the player
  *   #angry / #happy     Herbert's emotion
  *   #repeat_question    Herbert is annoyed the same topic was asked again
@@ -27,6 +26,9 @@ const SPEAKER_RE = /^(Player|Herbert|Nurse):\s*/i;
 const EMPATHY_DEBUG_RE = /^Current empathy:/i;
 /** Spoken lines are wrapped in straight or curly quotes in the ink; strip them for display. */
 const WRAPPING_QUOTES_RE = /^["\u201C]([\s\S]*)["\u201D]$/;
+/** A choice the player says out loud (vs. "Continue", "Ask about …"): it goes into the transcript. */
+const SPOKEN_CHOICE_RE = /^["\u201C]/;
+
 
 /**
  * Which screen the current choices belong to. The ink used to announce this
@@ -61,7 +63,6 @@ class StoryRunner {
    */
   pump(nextLineId: () => number) {
     const lines: Line[] = [];
-    const system: string[] = [];
     let nurse: Line | null = null;
 
     while (this.story.canContinue) {
@@ -70,10 +71,7 @@ class StoryRunner {
       const text = raw.trim();
       if (!text) continue;
       if (tags.includes("empathyscore") || EMPATHY_DEBUG_RE.test(text)) continue;
-      if (tags.includes("system_message")) {
-        system.push(text);
-        continue;
-      }
+      if (tags.includes("system_message")) continue;
       const line = parseLine(text, tags, nextLineId());
       if (line.speaker === "nurse") nurse = line;
       else lines.push(line);
@@ -85,7 +83,7 @@ class StoryRunner {
       tags: c.tags ?? [],
     }));
     const ended = choices.length === 0 && !this.story.canContinue;
-    return { lines, system, nurse, choices, ended };
+    return { lines, nurse, choices, ended };
   }
 
   goTo(path: string) {
@@ -172,9 +170,15 @@ const TRACKED_KNOTS = [
   "Feet_Question",
 ];
 
+/**
+ * Interview topics (knots) the player can ask about. Once every one has been
+ * discussed the interview is "done" and the Physical exam tag nudges the player.
+ */
+const INTERVIEW_TOPIC_KNOTS = INTERVIEW_TOPICS.map((t) => t.knot);
+
 /** localStorage key + format version for the saved game. Bump SAVE_VERSION when the shape below changes. */
 const SAVE_KEY = "herbert-save";
-const SAVE_VERSION = 4;
+const SAVE_VERSION = 9;
 
 /**
  * Everything needed to put the player back exactly where they were: the two
@@ -190,14 +194,20 @@ interface SaveData {
   exam: string | null;
   mode: Mode;
   phase: Phase;
+  intro: boolean;
   lines: Line[];
   cursor: number;
+  transcript: Line[];
+  topic: string | null;
   choices: Choice[];
   nurse: Line | null;
   ended: boolean;
   examStarted: boolean;
   confirming: Confirm | null;
   answers: Record<string, number>;
+  quizClock: ClockSave;
+  quizExpired: boolean;
+  /** notification text -> times shown */
   clock: ClockSave;
   lineCounter: number;
   beatCounter: number;
@@ -217,7 +227,6 @@ export class GameEngine {
   private mainJson: string;
 
   private lineCounter = 0;
-  private toastCounter = 0;
   private beatCounter = 0;
   private pendingMode: Mode | null = null;
   private listeners = new Set<() => void>();
@@ -226,11 +235,14 @@ export class GameEngine {
   // mutable display state
   private mode: Mode = "interview";
   private phase: Phase = "main";
+  /** The opening conversation, played on the full-screen chart before the room appears. */
+  private intro = true;
   private lines: Line[] = [];
   private cursor = 0;
+  private transcript: Line[] = [];
+  private topic: string | null = null;
   private choices: Choice[] = [];
   private nurse: Line | null = null;
-  private toasts: Toast[] = [];
   private ended = false;
   private examStarted = false;
   private confirming: Confirm | null = null;
@@ -238,6 +250,9 @@ export class GameEngine {
   private answers: Record<string, number> = {};
   /** Whole-case timer. Not part of the snapshot: it changes without any beat. */
   clock = new CaseClock();
+  /** The quiz countdown: "waiting" until the player presses Start on the notice. */
+  quizClock = new CaseClock();
+  private quizExpired = false;
 
   constructor(json: StoryJson) {
     this.mainJson = json.main;
@@ -260,14 +275,19 @@ export class GameEngine {
         exam: this.exam ? this.exam.story.state.toJson() : null,
         mode: this.mode,
         phase: this.phase,
+        intro: this.intro,
         lines: this.lines,
         cursor: this.cursor,
+        transcript: this.transcript,
+        topic: this.topic,
         choices: this.choices,
         nurse: this.nurse,
         ended: this.ended,
         examStarted: this.examStarted,
         confirming: this.confirming,
         answers: this.answers,
+        quizClock: this.quizClock.toSave(),
+        quizExpired: this.quizExpired,
         clock: this.clock.toSave(),
         lineCounter: this.lineCounter,
         beatCounter: this.beatCounter,
@@ -302,19 +322,23 @@ export class GameEngine {
       this.exam = exam;
       this.mode = data.mode;
       this.phase = data.phase;
+      this.intro = data.intro;
       this.lines = data.lines;
       this.cursor = data.cursor;
+      this.transcript = data.transcript;
+      this.topic = data.topic;
       this.choices = data.choices;
       this.nurse = data.nurse;
       this.ended = data.ended;
       this.examStarted = data.examStarted;
       this.confirming = data.confirming;
       this.answers = data.answers;
+      this.quizClock = new CaseClock(data.quizClock);
+      this.quizExpired = data.quizExpired;
       this.clock = new CaseClock(data.clock);
       this.lineCounter = data.lineCounter;
       this.beatCounter = data.beatCounter;
       this.pendingMode = null;
-      this.toasts = [];
       this.emit();
       return true;
     } catch {
@@ -357,24 +381,36 @@ export class GameEngine {
       ready: true,
       mode: this.mode,
       phase: this.phase,
+      intro: this.intro,
       beatId: this.beatCounter,
       lines: this.lines,
       cursor: this.cursor,
+      transcript: this.transcript,
+      topic: this.topic,
       choices: this.choices,
       nurse: this.nurse,
-      toasts: this.toasts,
       empathy,
       vars,
       visited,
+      asked: Object.fromEntries(INTERVIEW_TOPICS.map((t) => [t.knot, this.main.visited(t.knot)])),
+      interviewStarted: this.phase !== "main" || INTERVIEW_TOPIC_KNOTS.some((k) => this.main.visited(k)),
+      interviewDone: this.phase === "main" && INTERVIEW_TOPIC_KNOTS.every((k) => this.main.visited(k)),
+      examDone: this.phase === "exam" && !!this.exam && EXAM_FINDINGS.every((h) => this.exam!.visited(h.knot)),
       ended: this.ended,
       examStarted: this.examStarted,
       confirm: this.confirming,
       quiz: this.mode === "debrief" ? this.quiz() : null,
+      quizStarted: this.quizClock.status !== "waiting",
     };
   }
 
   quiz() {
-    return buildQuiz(this.answers, (name) => this.main.getVar(name));
+    // Exam findings (JVD_examined …) only exist in the exam story; everything else is the interview's.
+    return buildQuiz(
+      this.answers,
+      (name) => this.exam?.getVar(name) ?? this.main.getVar(name),
+      this.quizExpired,
+    );
   }
 
   // ---------- lifecycle ----------
@@ -384,16 +420,19 @@ export class GameEngine {
     this.pendingMode = null;
     this.mode = "interview";
     this.phase = "main";
+    this.intro = true;
     this.lines = [];
     this.cursor = 0;
+    this.clearConversation();
     this.choices = [];
     this.nurse = null;
-    this.toasts = [];
     this.ended = false;
     this.examStarted = false;
     this.confirming = null;
     this.answers = {};
     this.clock = new CaseClock();
+    this.quizClock = new CaseClock();
+    this.quizExpired = false;
     this.exam = null;
     this.main = new StoryRunner(this.mainJson, (s) => this.onSwitch(s));
     this.runBeat();
@@ -407,6 +446,12 @@ export class GameEngine {
   }
 
   private nextLineId = () => ++this.lineCounter;
+
+  /** Start the interview card's message log afresh (new topic, or the card closed). */
+  private clearConversation(topic: string | null = null) {
+    this.transcript = [];
+    this.topic = topic;
+  }
 
   /** Run the active story to its next choice point and fold it into display state. */
   private runBeat() {
@@ -438,13 +483,19 @@ export class GameEngine {
     }
     this.choices = beat.choices;
     this.ended = beat.ended;
-    for (const text of beat.system)
-      this.toasts = [...this.toasts, { id: ++this.toastCounter, text }];
+
+    // The log belongs to one topic on the interview card: back at the question
+    // hub, or off the card altogether, it starts over.
+    const atHub = beat.choices.some((c) => topicFromChoice(c.text));
+    if (this.mode !== "interview" || atHub) this.clearConversation();
 
     if (beat.ended && this.phase === "exam") {
       this.syncEmpathyBack();
       this.mode = "debrief";
     }
+
+    // The intro ends when the room opens (the bedside menu).
+    if (this.mode === "base" || this.mode === "chart") this.intro = false;
 
     // The timer runs from the first time the chart is reachable until the quiz.
     if (this.mode === "debrief") this.clock.stop();
@@ -461,10 +512,31 @@ export class GameEngine {
   }
 
   choose(index: number) {
-    if (!this.choices.some((c) => c.index === index)) return;
+    const choice = this.choices.find((c) => c.index === index);
+    if (!choice) return;
+    const topic = topicFromChoice(choice.text);
+    if (topic) this.clearConversation(topic);
+    else if (this.mode === "interview") this.logChoice(choice);
     this.active.story.ChooseChoiceIndex(index);
     this.runBeat();
     this.emit();
+  }
+
+  /** Move what the player has read, and the reply they picked, into the transcript. */
+  private logChoice(choice: Choice) {
+    // A choices-only beat keeps the previous lines on screen; don't log them twice.
+    const logged = new Set(this.transcript.map((l) => l.id));
+    const read = this.lines.slice(0, this.cursor + 1).filter((l) => !logged.has(l.id));
+    this.transcript = [...this.transcript, ...read];
+    const text = choice.text.trim();
+    if (SPOKEN_CHOICE_RE.test(text))
+      this.transcript.push({
+        id: this.nextLineId(),
+        speaker: "player",
+        text: text.replace(WRAPPING_QUOTES_RE, "$1"),
+        tags: [],
+        reply: true,
+      });
   }
 
   dismissNurse() {
@@ -475,11 +547,6 @@ export class GameEngine {
       this.active.story.ChooseChoiceIndex(only.index);
       this.runBeat();
     }
-    this.emit();
-  }
-
-  dismissToast(id: number) {
-    this.toasts = this.toasts.filter((t) => t.id !== id);
     this.emit();
   }
 
@@ -526,6 +593,7 @@ export class GameEngine {
     for (const name of ["empathy", "medications_question_asked", "oxygen_question_asked"])
       this.exam.setVar(name, this.main.getVar(name));
     this.mode = "interview"; // consent question is a normal dialogue card
+    this.clearConversation("Physical exam");
     this.runBeat();
     this.examStarted = true;
     this.emit();
@@ -534,7 +602,10 @@ export class GameEngine {
   /** Click on a body hotspot: jump straight to its knot (like StartChart does). */
   examine(knot: string) {
     if (this.phase !== "exam" || !this.exam || this.mode !== "explore" || this.confirming) return;
+    // Each finding is discussed once; its hotspot stays marked but does nothing.
+    if (this.exam.visited(knot)) return;
     this.mode = "interview";
+    this.clearConversation(HOTSPOTS.find((h) => h.knot === knot)?.label ?? null);
     this.exam.goTo(knot);
     // Examination dialogue never calls switchState, so it stays in dialogue
     // mode until the hub knot (Physical_Exam) switches back to "explore".
@@ -559,10 +630,26 @@ export class GameEngine {
     this.emit();
   }
 
+  /** Quiz notice: "Start" begins the countdown. */
+  startQuiz() {
+    if (this.mode !== "debrief" || this.quizClock.status !== "waiting") return;
+    this.quizClock.start();
+    this.emit();
+  }
+
+  /** The countdown reached zero: whatever is unanswered counts as missed. */
+  expireQuiz() {
+    if (this.quizClock.status !== "running" || this.quizClock.elapsedMs() < QUIZ_TIME_LIMIT_MS) return;
+    this.quizExpired = true;
+    this.quizClock.stop();
+    this.emit();
+  }
+
   /** Quiz: lock in an answer. One shot per question, no going back. */
   answerQuestion(id: string, option: number) {
-    if (this.mode !== "debrief" || this.quiz().current?.id !== id) return;
+    if (this.mode !== "debrief" || this.quizClock.status !== "running" || this.quiz().current?.id !== id) return;
     this.answers = { ...this.answers, [id]: option };
+    if (!this.quiz().current) this.quizClock.stop(); // all answered: stop the countdown
     this.emit();
   }
 

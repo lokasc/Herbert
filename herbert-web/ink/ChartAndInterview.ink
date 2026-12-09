@@ -111,8 +111,7 @@ Herbert's chart lists the following medications: //#printasparagraph
 - Colace Docusate 100 mg TID#printasparagraph
 ~ medications_chart_question = true
 
-You have reviewed Herbert's medication history.#system_message
-You can now ask him about it later. #system_message
+New information available during interview. #system_message
 Current empathy: {empathy} #empathyscore
 
 + [Return to chart] -> Look_at_Chart
@@ -122,8 +121,7 @@ Current empathy: {empathy} #empathyscore
 === Age_Node ===
 Date of Birth: 3/3/1954
 ~ age_chart_question = true
-You have reviewed Herbert's date of birth. #system_message
-You can now ask him about it later. #system_message
+New information available during interview. #system_message
 Current empathy: {empathy} #empathyscore
 
 + [Return to chart] -> Look_at_Chart
@@ -132,8 +130,7 @@ Current empathy: {empathy} #empathyscore
 
 === Blood_Pressure ===
 BP Result: 154/88 mmHg
-You have reviewed Herbert's blood pressure.#system_message
-You can now ask him about it later. #system_message
+New information available during interview. #system_message
 Current empathy: {empathy} 
 ~ bloodpressure_chart_question = true
 
@@ -141,9 +138,8 @@ Current empathy: {empathy}
 + [Return to interviewing patient] -> Scene1_Player_Decision
 
 === Oxygen_Levels ===
-SpO2: 92%.
-You have reviewed Herbert's oxygen levels.#system_message
-You can now ask him about it later. #system_message
+SpO2: 92%
+New information available during interview. #system_message
 Current empathy: {empathy} 
 ~ oxygen_chart_question = true
 
@@ -151,9 +147,8 @@ Current empathy: {empathy}
 + [Return to interviewing patient] -> Scene1_Player_Decision
 
 === Visit_History ===
-Last Hospital Visit: One month ago. 
-You have reviewed Herbert's appointment history.#system_message
-You can now ask him about it later. #system_message
+Last Hospital Visit: One month ago
+New information available during interview. #system_message
 Current empathy: {empathy} 
 ~ history_chart_question = true
 { history_EF_question_discovered:
@@ -183,13 +178,13 @@ Current empathy: {empathy}
 
 //esteban's button idea (kinda clunky how I had the check done but it works!
 + { not bloodpressure_chart_question or not oxygen_chart_question or not history_chart_question or not age_chart_question or not medications_chart_question } [Review the chart for more information] #checkchartagain -> Look_at_Chart 
-+ [Return to the Scene 1 menu] -> Scene1_Player_Decision
++ [Return to patient] -> Scene1_Player_Decision
 
 //ALL TOPICS CLICKABLE BRANCHES
 === Main_Complaint ===
 PLAYER: "So, it says here you’ve been having trouble breathing."
 ~ main_complaint_topics_question = true
-+ ["How would you rate your difficulty breathing on a scale of 1 to 10?"] 
++ ["How would you rate your difficulty breathing on a scale from 1 to 10?"] 
     -> Main_Complaint_Response_1
 + ["Is there anything else you want to tell us?"] 
     ->  Main_Complaint_Response_2
@@ -197,7 +192,7 @@ PLAYER: "So, it says here you’ve been having trouble breathing."
     -> Main_Complaint_Response_3
 
 === Main_Complaint_Response_1 ===
-HERBERT: "On a scale of 1 to 10?"
+HERBERT: "On a scale from 1 to 10?"
 HERBERT: "Well, I guess a 7 or 8."
 Current empathy: {empathy} 
 

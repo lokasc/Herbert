@@ -14,6 +14,9 @@ export function useTypewriter(text: string, key: string | number, cps = 70) {
   const skippedFor = useRef<string | number | null>(null);
 
   const count = state.key === key ? state.count : 0;
+  // When this line started typing. Kept across effect restarts (Strict Mode,
+  // re-renders) so a restart resumes the line instead of retyping it.
+  const startedAt = useRef<{ key: string | number; text: string; at: number } | null>(null);
 
   useEffect(() => {
     const reduced =
@@ -25,13 +28,17 @@ export function useTypewriter(text: string, key: string | number, cps = 70) {
       );
       return () => cancelAnimationFrame(id);
     }
-    skippedFor.current = null;
-    const start = performance.now();
+    if (skippedFor.current !== key) skippedFor.current = null;
+    // Line ids restart after "Start over", so match the text too.
+    if (startedAt.current?.key !== key || startedAt.current.text !== text)
+      startedAt.current = { key, text, at: performance.now() };
+    const start = startedAt.current.at;
     let raf = 0;
     const tick = (now: number) => {
       if (skippedFor.current === key) return;
       const c = Math.min(text.length, Math.floor(((now - start) / 1000) * cps));
-      setState((s) => (s.key === key && s.count === c ? s : { key, count: c }));
+      // Never go backwards.
+      setState((s) => (s.key === key && s.count >= c ? s : { key, count: c }));
       if (c < text.length) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

@@ -1,10 +1,12 @@
 /**
- * The whole-case timer. Per the scoring doc it counts up from the chart stage and
- * stops when the quiz starts. No doc gives a length yet, so the budget is 5
- * minutes. Nothing happens when it runs out (not designed yet), and there is no
- * scene clock art, so for now it only shows in the debug panel.
+ * Two timers, both on CaseClock:
+ *  - the case timer counts UP from the chart stage and stops when the quiz
+ *    starts. It has no limit: it is on the wall clock in the room and only
+ *    works on the player's nerves.
+ *  - the quiz timer counts DOWN from QUIZ_TIME_LIMIT_MS once the player starts
+ *    the quiz; when it runs out the unanswered questions count as missed.
  */
-export const CASE_TIME_LIMIT_MS = 5 * 60 * 1000;
+export const QUIZ_TIME_LIMIT_MS = 5 * 60 * 1000;
 
 export type ClockStatus = "waiting" | "running" | "stopped";
 

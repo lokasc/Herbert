@@ -2,9 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "./GameContext";
-import { Marker } from "./Marker";
-import { CASE_TIME_LIMIT_MS } from "@/lib/game/clock";
-import { EXAM_FINDINGS, nurseMood } from "@/lib/game/content";
+import { NavButton, ReplyButton, TopicButton } from "./Buttons";
+import { ScrollArea } from "./ScrollArea";
+import { Coach } from "./DialogueCard";
+import { QUIZ_TIME_LIMIT_MS } from "@/lib/game/clock";
+import { empathyLine } from "@/lib/game/empathy";
+import { nurseMood } from "@/lib/game/content";
+
+/** The nurse's face in the painted frame (11_Nurse_Frame). */
+function NursePortrait({ src }: { src: string }) {
+  return (
+    <span className="nurse__portrait">
+      <img className="nurse__face" src={src} alt="" draggable={false} />
+      <img className="nurse__frame" src="/assets/ui/nurse-frame.webp" alt="" draggable={false} />
+    </span>
+  );
+}
 
 /** Nurse feedback: portrait + speech card; tap to dismiss. */
 export function NurseCard() {
@@ -19,9 +32,7 @@ export function NurseCard() {
       onClick={() => engine.dismissNurse()}
       key={n.id}
     >
-      <span className="nurse__portrait">
-        <img src={`/assets/nurse/${mood}.webp`} alt="" draggable={false} />
-      </span>
+      <NursePortrait src={`/assets/nurse/${mood}.webp`} />
       <span className="nurse__bubble">
         <span className="nurse__who">Nurse</span>
         <span className="nurse__text">{n.text}</span>
@@ -38,15 +49,15 @@ const CONFIRM_COPY = {
     yes: "Yes, start the physical exam",
   },
   endExam: {
-    label: "End the physical examination?",
+    label: "Finish the physical examination?",
     text: "Are you sure? After this, I will be asking you a few questions about the patient.",
-    yes: "Yes, end the physical exam",
+    yes: "Yes, finish the exam",
   },
 } as const;
 
 /**
  * "Are you sure?" before a one-way step, asked by the nurse (same portrait +
- * bubble as her feedback) with highlightable answers.
+ * bubble as her feedback) with a reply and a way back.
  */
 export function NurseConfirm() {
   const { engine, snap } = useGame();
@@ -55,20 +66,20 @@ export function NurseConfirm() {
   const copy = CONFIRM_COPY[kind];
   return (
     <div className="nurse nurse--confirm" role="alertdialog" aria-label={copy.label}>
-      <span className="nurse__portrait">
-        <img src="/assets/nurse/default.webp" alt="" draggable={false} />
-      </span>
+      <NursePortrait src="/assets/nurse/default.webp" />
       <span className="nurse__bubble">
         <span className="nurse__who">Nurse</span>
         <span className="nurse__text">{copy.text}</span>
         <ul className="choices choices--confirm">
-          <li className="choices__item choices__item--option">
-            <Marker onClick={() => (kind === "physical" ? engine.confirmPhysical() : engine.endExam())}>
+          <li className="choices__item choices__item--reply">
+            <ReplyButton onClick={() => (kind === "physical" ? engine.confirmPhysical() : engine.endExam())}>
               {copy.yes}
-            </Marker>
+            </ReplyButton>
           </li>
           <li className="choices__item choices__item--back">
-            <Marker onClick={() => engine.cancelConfirm()}>Not yet</Marker>
+            <NavButton dir="back" onClick={() => engine.cancelConfirm()}>
+              Not yet
+            </NavButton>
           </li>
         </ul>
       </span>
@@ -76,38 +87,23 @@ export function NurseConfirm() {
   );
 }
 
-function ToastItem({ id, text }: { id: number; text: string }) {
-  const { engine } = useGame();
-  useEffect(() => {
-    const t = setTimeout(() => engine.dismissToast(id), 6500);
-    return () => clearTimeout(t);
-  }, [id, engine]);
-  return (
-    <li className="toast" onClick={() => engine.dismissToast(id)}>
-      <span className="toast__dot" aria-hidden />
-      {text}
-    </li>
-  );
-}
-
-/** #system_message lines ("You discovered …") */
-export function Toasts() {
-  const { snap } = useGame();
-  return (
-    <ul className="toasts" aria-live="polite">
-      {snap.toasts.map((t) => (
-        <ToastItem key={t.id} id={t.id} text={t.text} />
-      ))}
-    </ul>
-  );
-}
-
 /** Bedside menu: Patient interview (tag) + Patient chart (paper), and "Go to physical". */
 export function BottomBar() {
-  const { engine } = useGame();
+  const { engine, snap } = useGame();
   return (
     <>
-      <button type="button" className="tag tag--physical" onClick={() => engine.requestPhysical()}>
+      {/* First time in the room: say what the three things at the edges are for. */}
+      {!snap.interviewStarted && (
+        <Coach className="coach--room">
+          Tap <b>Patient interview</b> to talk with Herbert, or <b>Chart</b> to read about him.
+        </Coach>
+      )}
+      {/* Every topic asked: the tag gently nudges, without saying anything. */}
+      <button
+        type="button"
+        className={`tag tag--physical ${snap.interviewDone ? "tag--nudge" : ""}`}
+        onClick={() => engine.requestPhysical()}
+      >
         <span className="tag__face">
           <img src="/assets/ui/tag.webp" alt="" draggable={false} />
           <span className="tag__label">Physical exam ›</span>
@@ -132,77 +128,6 @@ export function BottomBar() {
   );
 }
 
-/** Tiny seeded PRNG so each sketched frame is hand-wobbly but stable across renders. */
-function wobble(seed: number) {
-  let t = seed * 2654435761;
-  return () => {
-    t = (t + 0x6d2b79f5) | 0;
-    let x = Math.imul(t ^ (t >>> 15), 1 | t);
-    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** One pen pass around a rounded box: slightly off corners, a little overshoot where the pen lifts. */
-function sketchPath(w: number, h: number, seed: number) {
-  const r = wobble(seed);
-  const j = (n = 2.4) => (r() - 0.5) * 2 * n;
-  const m = 2.2; // margin inside the viewBox
-  const c = 9; // corner radius
-  const x0 = m + j(), y0 = m + j(), x1 = w - m + j(), y1 = h - m + j();
-  const start = [x0 + c + j(3.4), y0 + j(1.6)];
-  return [
-    `M${start[0]} ${start[1]}`,
-    `Q${(x0 + x1) / 2} ${y0 + j(3.2)} ${x1 - c} ${y0 + j()}`,
-    `Q${x1 + j(2)} ${y0 + j()} ${x1 + j(1.6)} ${y0 + c}`,
-    `Q${x1 + j(3.2)} ${(y0 + y1) / 2} ${x1 + j(1.6)} ${y1 - c}`,
-    `Q${x1 + j()} ${y1 + j()} ${x1 - c} ${y1 + j(1.6)}`,
-    `Q${(x0 + x1) / 2} ${y1 + j(3.2)} ${x0 + c} ${y1 + j()}`,
-    `Q${x0 + j()} ${y1 + j()} ${x0 + j(1.6)} ${y1 - c}`,
-    `Q${x0 + j(3.2)} ${(y0 + y1) / 2} ${x0 + j(1.6)} ${y0 + c + 2}`,
-    // overshoot: the pen doesn't quite close the loop
-    `Q${x0 + j()} ${y0 + j()} ${start[0] + 5} ${start[1] + j(2.6)}`,
-  ].join(" ");
-}
-
-/**
- * Ink-outline button: transparent, with a hand-drawn double-stroke frame.
- * Hover sweeps the same highlighter stroke the dialogue text uses.
- * `w` is the width in cqw; the frame is drawn in 0.1cqw units so it never distorts.
- */
-function SketchButton({
-  w,
-  seed,
-  onClick,
-  label,
-  children,
-}: {
-  w: number;
-  seed: number;
-  onClick: () => void;
-  label: string;
-  children: React.ReactNode;
-}) {
-  const W = w * 10;
-  const H = 90;
-  return (
-    <button
-      type="button"
-      className="sketchbtn"
-      style={{ width: `${w}cqw` }}
-      onClick={onClick}
-      aria-label={label}
-    >
-      <span className="sketchbtn__hl" aria-hidden />
-      <svg className="sketchbtn__frame" viewBox={`0 0 ${W} ${H}`} aria-hidden>
-        <path d={sketchPath(W, H, seed)} />
-        <path d={sketchPath(W, H, seed + 40)} className="sketchbtn__ghost" />
-      </svg>
-      <span className="sketchbtn__label">{children}</span>
-    </button>
-  );
-}
-
 /** HUD while examining: back / end, progress, zoom. */
 export function ExamHud({
   zoom,
@@ -214,39 +139,35 @@ export function ExamHud({
   onReset: () => void;
 }) {
   const { engine, snap } = useGame();
-  const found = EXAM_FINDINGS.filter((h) => snap.visited[h.knot]).length;
   return (
     <>
-      <button type="button" className="tag tag--end" onClick={() => engine.requestEndExam()}>
+      {/* Every finding examined: the tag nudges, but the count is never shown. */}
+      <button
+        type="button"
+        className={`tag tag--end ${snap.examDone ? "tag--nudge" : ""}`}
+        onClick={() => engine.requestEndExam()}
+      >
         <span className="tag__face">
           <img src="/assets/ui/tag.webp" alt="" draggable={false} />
-          <span className="tag__label">End exam</span>
+          <span className="tag__label">Finish exam</span>
         </span>
       </button>
       <div className="examhud">
         <p className="examhud__hint">
           Look Herbert over and tap what you notice.
-          <small>Scroll or pinch to zoom, and drag or use WASD to pan</small>
+          <small>Pinch or scroll to zoom, drag to move around</small>
         </p>
         <div className="examhud__row">
-          <span className="examhud__count">
-            {found} / {EXAM_FINDINGS.length} examined
-          </span>
           <span className="examhud__zoom" role="group" aria-label="Zoom">
-            <SketchButton w={11} seed={3} onClick={() => onZoom(0.8)} label="Zoom out">
-              <svg className="sketchbtn__glyph" viewBox="0 0 24 24" aria-hidden>
-                <path d="M5.2 12.3 C9 11.6 14.5 12.5 18.8 11.8" />
-              </svg>
-            </SketchButton>
-            <SketchButton w={17} seed={11} onClick={onReset} label="Reset zoom">
-              {Math.round(zoom * 100)}%
-            </SketchButton>
-            <SketchButton w={11} seed={7} onClick={() => onZoom(1.25)} label="Zoom in">
-              <svg className="sketchbtn__glyph" viewBox="0 0 24 24" aria-hidden>
-                <path d="M5.2 12.3 C9 11.6 14.5 12.5 18.8 11.8" />
-                <path d="M12.2 5.1 C11.6 9 12.5 14.6 11.9 18.9" />
-              </svg>
-            </SketchButton>
+            <span title="Zoom out">
+              <TopicButton onClick={() => onZoom(0.8)}>−</TopicButton>
+            </span>
+            <span title="Reset zoom">
+              <TopicButton onClick={onReset}>{Math.round(zoom * 100)}%</TopicButton>
+            </span>
+            <span title="Zoom in">
+              <TopicButton onClick={() => onZoom(1.25)}>+</TopicButton>
+            </span>
           </span>
         </div>
       </div>
@@ -254,38 +175,102 @@ export function ExamHud({
   );
 }
 
+const OUTCOME_MARK = { correct: "✓", wrong: "✗", locked: "–", open: "·", timeout: "⏱" } as const;
+
 const OUTCOME_LABEL = {
   correct: "Correct",
   wrong: "Wrong",
   locked: "Never unlocked",
   open: "Unanswered",
+  timeout: "Out of time",
 } as const;
 
 /**
  * Shown when the exam ink reaches END: the quiz, one question at a time, then
- * the results. Deliberately barebones (interview folder styling) until the UI
- * is designed. Questions and scoring live in lib/game/mcq.ts.
+ * the results, in the interview folder with reply buttons for the answers.
+ * From the results, any question opens a review that marks the right answer
+ * (and the player's own pick). Questions and scoring live in lib/game/mcq.ts.
  */
 export function Debrief() {
   const { engine, snap } = useGame();
+  const [reviewId, setReviewId] = useState<string | null>(null);
   const quiz = snap.quiz;
   if (!quiz) return null;
   const q = quiz.current;
+  const review = reviewId ? quiz.rows.find((r) => r.question.id === reviewId) : undefined;
+
+  // Before the first question: say what is coming. The countdown starts on "Start".
+  if (!snap.quizStarted) {
+    return (
+      <section className="card card--folder card--debrief">
+        <ScrollArea key="notice">
+          <h2 className="debrief__title">Quiz time</h2>
+          <p className="quiz__notice">
+            Now a few questions about what you found. You have <strong>{QUIZ_TIME_LIMIT_MS / 60000} minutes</strong> to
+            answer them. A countdown will run in the corner, and any question you haven’t answered when it ends
+            counts as missed.
+          </p>
+          <ul className="choices">
+            <li className="choices__item choices__item--continue">
+              <NavButton onClick={() => engine.startQuiz()}>Start the quiz</NavButton>
+            </li>
+          </ul>
+        </ScrollArea>
+      </section>
+    );
+  }
+
   return (
-    <section className="card card--folder card--debrief">
-      <div className="card__scroll" key={q?.id ?? "results"}>
+    <>
+      {q && <QuizClock />}
+      <section className="card card--folder card--debrief">
+        <ScrollArea key={q?.id ?? (review ? `review-${review.question.id}` : "results")}>
         {q ? (
           <>
             <p className="quiz__progress">
               Question {quiz.position} of {quiz.unlockedCount}
+              <small>
+                You unlocked {quiz.unlockedCount} of {quiz.total} questions
+              </small>
             </p>
             <h2 className="quiz__prompt">{q.prompt}</h2>
             <ul className="choices">
               {q.options.map((text, i) => (
-                <li key={text} className="choices__item choices__item--option">
-                  <Marker onClick={() => engine.answerQuestion(q.id, i)}>{text}</Marker>
+                <li key={text} className="choices__item choices__item--reply">
+                  <ReplyButton onClick={() => engine.answerQuestion(q.id, i)}>{text}</ReplyButton>
                 </li>
               ))}
+            </ul>
+          </>
+        ) : review ? (
+          <>
+            <p className={`quiz__progress quiz__progress--${review.outcome}`}>
+              {OUTCOME_LABEL[review.outcome]}
+              {review.outcome === "locked" && <small>You never asked about this, so it wasn’t part of the quiz.</small>}
+            </p>
+            <h2 className="quiz__prompt">{review.question.prompt}</h2>
+            <ul className="choices">
+              {review.question.options.map((text, i) => {
+                const right = i === review.question.answer;
+                const picked = i === review.given;
+                return (
+                  <li key={text} className="choices__item choices__item--reply">
+                    <span className={`reply reply--static ${right ? "is-right" : ""} ${picked && !right ? "is-picked" : ""}`}>
+                      {text}
+                      {(right || picked) && (
+                        <small>
+                          {right && picked ? "Your answer · correct" : right ? "Correct answer" : "Your answer"}
+                        </small>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+              <li className="choices__item choices__item--back">
+                <NavButton dir="back" onClick={() => setReviewId(null)}>
+                  Back to results
+                </NavButton>
+              </li>
             </ul>
           </>
         ) : (
@@ -294,26 +279,76 @@ export function Debrief() {
             <p className="debrief__score">
               Score <strong>{quiz.score}</strong> / 100
             </p>
-            <p className="quiz__progress">
-              {quiz.earned} of {quiz.total} correct
+            <p className="debrief__empathy">
+              <span>Empathy</span> {empathyLine(snap.empathy)}
             </p>
-            <ol className="quiz__results">
-              {quiz.rows.map(({ question, outcome }) => (
-                <li key={question.id} className={`is-${outcome}`}>
-                  {question.prompt}
-                  <small>{OUTCOME_LABEL[outcome]}</small>
-                </li>
-              ))}
-            </ol>
+            <p className="quiz__progress">
+              {quiz.earned} of {quiz.total} correct · {quiz.unlockedCount} of {quiz.total} unlocked
+              <small>Tap a question to see the answer</small>
+            </p>
+            {quiz.sections.map((sec) => (
+              <div key={sec.section} className="quiz__section">
+                <h3 className="quiz__sectionname">
+                  {sec.label}
+                  <span>
+                    {sec.unlocked} of {sec.total} unlocked
+                  </span>
+                </h3>
+                <ul className="quiz__results">
+                  {quiz.rows
+                    .filter((r) => r.question.section === sec.section)
+                    .map(({ question, outcome }) => (
+                      <li key={question.id} className={`is-${outcome}`}>
+                        <button type="button" onClick={() => setReviewId(question.id)}>
+                          <span className="quiz__mark" aria-hidden>
+                            {OUTCOME_MARK[outcome]}
+                          </span>
+                          <span className="quiz__rowtext">
+                            {question.prompt}
+                            <small>{OUTCOME_LABEL[outcome]}</small>
+                          </span>
+                          <span className="quiz__chev" aria-hidden>
+                            ›
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ))}
             <ul className="choices">
-              <li className="choices__item choices__item--option">
-                <Marker onClick={() => engine.reset()}>Start over</Marker>
+              <li className="choices__item choices__item--continue">
+                <NavButton onClick={() => engine.reset()}>Start over</NavButton>
               </li>
             </ul>
           </>
         )}
-      </div>
-    </section>
+        </ScrollArea>
+      </section>
+    </>
+  );
+}
+
+/**
+ * The quiz countdown (7_timer_base again, in a different colour): from the
+ * moment the player presses Start. At zero, whatever is unanswered is missed.
+ */
+function QuizClock() {
+  const { engine } = useGame();
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => {
+      setTick((n) => n + 1);
+      engine.expireQuiz();
+    }, 250);
+    return () => clearInterval(t);
+  }, [engine]);
+  const left = Math.max(0, QUIZ_TIME_LIMIT_MS - engine.quizClock.elapsedMs());
+  const low = left <= 60_000;
+  return (
+    <div className={`clock clock--quiz ${low ? "is-low" : ""}`} role="timer" aria-label="Quiz time left">
+      <span className="clock__time">{minutes(left + 999)}</span>
+    </div>
   );
 }
 
@@ -371,7 +406,7 @@ function minutes(ms: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** The case timer. Debug only until there is a clock in the scene. */
+/** The two timers, in detail (the wall clock shows the player the case timer). */
 function DebugTimer() {
   const { engine } = useGame();
   const [elapsed, setElapsed] = useState(() => engine.clock.elapsedMs());
@@ -379,11 +414,10 @@ function DebugTimer() {
     const t = setInterval(() => setElapsed(engine.clock.elapsedMs()), 250);
     return () => clearInterval(t);
   }, [engine]);
-  const left = CASE_TIME_LIMIT_MS - elapsed;
   return (
-    <p className={left < 0 ? "debug__timer is-over" : "debug__timer"}>
-      timer {minutes(elapsed)} / {minutes(CASE_TIME_LIMIT_MS)} ·{" "}
-      {left < 0 ? `over by ${minutes(-left)}` : `${minutes(left)} left`} · {engine.clock.status}
+    <p className="debug__timer">
+      case timer {minutes(elapsed)} (counts up, no limit) · {engine.clock.status} · quiz {engine.quizClock.status}{" "}
+      {minutes(Math.max(0, QUIZ_TIME_LIMIT_MS - engine.quizClock.elapsedMs()))} left
     </p>
   );
 }
