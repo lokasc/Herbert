@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useGame } from "./GameContext";
 import { NavButton, ReplyButton, TopicButton } from "./Buttons";
 import { ScrollArea } from "./ScrollArea";
@@ -75,7 +75,7 @@ export function ChoiceList({ className = "" }: { className?: string }) {
           <li
             key={`${snap.beatId}-${c.index}`}
             className={`choices__item choices__item--${kind}`}
-            style={{ animationDelay: `${i * 55}ms` }}
+            style={{ animationDelay: `${120 + i * 55}ms` }}
           >
             {kind === "reply" ? (
               <ReplyButton onClick={pick}>{c.text.trim().replace(WRAPPING_QUOTES_RE, "$1")}</ReplyButton>
@@ -97,6 +97,27 @@ export function TopicHeader({ text }: { text: string }) {
     <p className="topic" key={text}>
       <span className="topic__text">{text}</span>
     </p>
+  );
+}
+
+/**
+ * Brings its content in gently: the space opens first (so what is already in
+ * the folder eases up instead of jumping), then the choices fade in on top.
+ */
+function Reveal({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setOpen(true), 30);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <div
+      className={`reveal ${open ? "is-open" : ""} ${settled ? "is-settled" : ""}`}
+      onTransitionEnd={(ev) => ev.target === ev.currentTarget && setSettled(true)}
+    >
+      <div className="reveal__inner">{children}</div>
+    </div>
   );
 }
 
@@ -240,7 +261,11 @@ export function DialogueCard() {
                   {hint}
                 </Coach>
               )}
-              {showChoices && <ChoiceList />}
+              {showChoices && (
+                <Reveal key={snap.beatId}>
+                  <ChoiceList />
+                </Reveal>
+              )}
             </div>
           </ScrollArea>
         </section>

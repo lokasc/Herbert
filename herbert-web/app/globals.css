@@ -516,6 +516,23 @@ button {
   right: 1.2cqw;
   bottom: 0.8cqw;
 }
+/* choices coming in: the space opens, then they fade in (see Reveal) */
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reveal.is-open {
+  grid-template-rows: 1fr;
+}
+.reveal__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+/* once open, let shadows and hover lifts show again */
+.reveal.is-settled .reveal__inner {
+  overflow: visible;
+}
 /* a full-screen tap target under the bubble and the folder */
 .tapzone {
   position: absolute;
@@ -718,7 +735,7 @@ button.reply.is-pressed {
   flex-direction: column;
   align-items: flex-start;
   gap: 1.4cqw;
-  animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: pop 0.4s 0.12s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 .topicbtn {
   display: inline-flex;

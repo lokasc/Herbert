@@ -292,6 +292,9 @@ with the correct one marked, and the player's own pick if it was wrong (or
   through; the topic hub starts at the top. The chart is likewise a fixed
   `--chart-h`, and Herbert stays put (one world transform) across interview,
   chart and quiz, so screens swap without anything jumping.
+* **Choices ease in** (`Reveal`): the space opens over 0.4 s so what is already
+  in the folder slides rather than jumps, then the choices fade up one after
+  another (about 0.12 s later, 55 ms apart). Reduced-motion turns it off.
 * **Tap anywhere** (or Space / Enter) to finish the line being typed or go on;
   the choices only fire from their own buttons (`.tapzone` under the bubble and
   the folder).
