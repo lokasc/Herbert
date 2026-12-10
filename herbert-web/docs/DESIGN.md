@@ -27,10 +27,10 @@ options under it, so nothing above moves when they appear.
 
 | Speaker | Look |
 |---|---|
-| Herbert | A paper box with his name inside it |
-| You | No box: the name and line over a darkened lower part of the scene |
+| Herbert | A cream box with his name inside it and a tail pointing up at him |
+| You | A sage box with "You" inside it, in the same place |
 | Thoughts / narrator | No box, no name, *italic* |
-| The nurse | A direct message; the conversation hides behind it |
+| The nurse | A direct message at the top of the screen (big portrait); the conversation hides behind it. Her "Are you sure?" replies sit at the bottom, like all options |
 
 * **Tap anywhere** (or Space / Enter) to finish a line or go on. Every message,
   Herbert's and the nurse's alike, carries the same "Tap to continue" cue
@@ -38,11 +38,15 @@ options under it, so nothing above moves when they appear.
   nurse can't be dismissed for the first 450 ms, so fast tapping doesn't skip her.
 * **Options** are full-width paper strips, one to a line. All text in the game
   is left-aligned.
-* On the interview hub the block starts higher as topics unlock (never above
-  37% down), so they fit without scrolling. The four symptom topics are
+* **Interview topics** are the tan tags instead, one to a line, with the ways
+  out ("Review the chart", "Return to patient") as strips under them. The block
+  starts higher as topics unlock (never above 37% down), so they fit without
+  scrolling. The four symptom topics are
   always there (ticked and not pressable once asked); the chart-linked ones
   join when their chart row is read, with a note that more are coming.
-* **Chart:** all of its text is written on the sheet, including the way back.
+* **Chart and quiz:** all text is written on the sheet. Moving back or on
+  ("← Return…", "← Back to results", "Start the quiz →", "← Restart game") is
+  one style: plain writing with an arrow (`<Option back>` / `<Option forward>`).
 
 ### Notifications
 Top left: an icon and one line, no box, gone after 4.5 s (`Notices`). A chart
@@ -53,11 +57,31 @@ written. `public/assets/ui/notice-icon.svg` is a placeholder for the team's art.
 
 ### Type
 One typeface (Source Serif 4) for everything, sentence case, italic for
-thoughts and asides. Sizes are the `--t-*` tokens in `globals.css`; a new
-element picks a token rather than inventing a size.
+thoughts and asides. There is **one reading size** (`--t-body`) for speech,
+options, names, tags, chart and quiz; `--t-note` for italic asides and
+`--t-display` for screen titles; `--t-lead` is only the quiz question
+(`app/ui.css`).
 
-### Nudges (no counters)
-The player is never shown how many topics or findings are left. Instead, when
+**Colour says what a box is:** cream = Herbert (and notes, panels), sage = you,
+tan = something to tap, white = the nurse.
+
+### Style sheet (`app/ui.css`)
+Boxes, buttons, options and text live in one file; `globals.css` only lays
+screens out. Use these before writing a new style:
+
+| Class | For |
+|---|---|
+| `.ui-box` | any panel: cream paper, the one outline (`--edge`), the one shadow |
+| `.option` (`<Option>`) | a choice: a full-width strip |
+| `.btn` | a compact button (zoom) |
+| `.topicbtn` (`<TopicButton>`) | an interview topic: the tan tag |
+| `.coach` | a how-to note |
+| `.ui-title`, `.ui-body`, `.ui-note` | heading, paragraph, italic aside |
+| `.tapcue` | "Tap to continue" |
+
+### Nudges and counts
+The interview shows no count of topics left; the exam panel shows how many
+findings were examined ("3 / 7 examined"). When
 every interview topic has been asked (all 9 knots in `INTERVIEW_TOPIC_KNOTS`),
 the **Physical exam** tag glows and bobs; when every exam finding has been
 examined, the **Finish exam** tag does the same (`snapshot.interviewDone` /
@@ -191,9 +215,9 @@ The engine copies `empathy`, `medications_question_asked` and
 box) to ink knots: neck→JVD, heart→S3 gallop, lungs (two ellipses, one per
 side)→crackles, abdomen→swelling, arm→scaly plaques, hand→clubbing,
 legs→lower-extremity swelling: **7 regions for the 7 findings** the counter
-shows. The two lung ellipses light up together and show one "Lungs" label.
-Hotspots are invisible until hovered (label + glow); examined ones get a green
-ring and can't be opened again (`engine.examine` ignores visited knots). Wheel/pinch zoom
+counts. The two lung ellipses light up together and show one "Lungs" label.
+Hotspots are invisible until hovered (label + glow); examined ones leave no
+mark and can't be opened again (`engine.examine` ignores visited knots). Wheel/pinch zoom
 (1–3.5×), drag/one-finger pan, WASD/arrows, +/−. A drag never counts as a
 click. Flow: consent question → body → click part → dialogue + nurse feedback →
 back to body → **Finish exam** → the nurse asks "Are you sure? After this, I will be
@@ -207,8 +231,9 @@ you sure?" — *Yes, start the physical exam* / *Not yet*. The nurse overlay is
 modal (the dimmed scene is not clickable). After *Yes* there is no bedside
 menu, chart or interview any more (`engine.requestPhysical → confirmPhysical`; leaving the exam is
 `requestEndExam → endExam`);
-the only exits are **Finish exam** and, from the debrief, **Start over**.
-The zoom controls are cardboard tags to match the rest of the UI.
+the only exits are **Finish exam** and, from the debrief, **Restart game**.
+The panel at the bottom is the count, three outlined zoom buttons and "Pinch or
+scroll to zoom".
 
 ## 4b. Quiz and scoring
 
@@ -239,18 +264,20 @@ shown in the debug panel (with the score it would give) for the team to discuss.
 
 Empathy is a separate system: no question is locked behind the empathy score.
 
-The quiz header says how many questions were unlocked out of the total ("You
+The quiz is written on the chart sheet in the chart's own format (title, note,
+ruled rows with a mark column), from the "Quiz time" notice to the results.
+Each question says how many questions were unlocked out of the total ("You
 unlocked 10 of 11 questions"). The results group the questions into **Interview
 & chart**, **Physical exam** and **Putting it together** (`McqQuestion.section`),
-each with "x of y unlocked". Tapping any question opens a review: the options
-with the correct one marked, and the player's own pick if it was wrong (or
-"Never unlocked"), and *Back to results*.
+each with "x of y unlocked". Tapping a question you unlocked shows your own answer and *Back to results*;
+the right answer is never shown. A question you never unlocked is greyed out and shows its text with
+a lock and "You didn't unlock this question"; it doesn't open, so its possible
+answers stay hidden.
 
 ### Art
 In use from the Drive UI folder: tags and chart clipboard (9), chart sheet (8),
-topic tags (14/16, now only the zoom controls), notification panel (10),
-scrollbar (15/18). The speech bubble (6) is a thought bubble, and the folder
-(13), reply buttons (17) and nurse frame (11) don't fit this layout, so boxes
+topic tags (14/16: interview topics), scrollbar (15/18). The speech bubble (6) is a thought bubble, and the folder
+(13), reply buttons (17), notification panel (10) and nurse frame (11) don't fit this layout, so boxes
 and options are drawn in CSS (`--line`, `--wobble`) until the team's art
 arrives: Herbert's box, the options, the nurse's message, the notice icon.
 

@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "./GameContext";
-import { Option, TopicButton } from "./Buttons";
+import { Option } from "./Buttons";
 import { ScrollArea } from "./ScrollArea";
 import { Coach, TapCue } from "./DialogueCard";
+import { SheetRow } from "./ChartSheet";
 import { QUIZ_TIME_LIMIT_MS } from "@/lib/game/clock";
 import { empathyLine } from "@/lib/game/empathy";
-import { nurseMood } from "@/lib/game/content";
+import { EXAM_FINDINGS, nurseMood } from "@/lib/game/content";
 
 /** A direct message from the nurse: round avatar, name, chat bubble. */
 function NurseMessage({
@@ -19,7 +20,7 @@ function NurseMessage({
   face: string;
   mood?: string;
   children: React.ReactNode;
-  after: React.ReactNode;
+  after?: React.ReactNode;
 }) {
   return (
     <span className={`dm dm--${mood}`}>
@@ -120,25 +121,19 @@ export function NurseConfirm() {
   const copy = CONFIRM_COPY[kind];
   return (
     <div className="dm-layer dm-layer--confirm" role="alertdialog" aria-label={copy.label}>
-      <NurseMessage
-        face="/assets/nurse/default.webp"
-        after={
-          <ul className="choices">
-            <li className="choices__item">
-              <Option onClick={() => (kind === "physical" ? engine.confirmPhysical() : engine.endExam())}>
-                {copy.yes}
-              </Option>
-            </li>
-            <li className="choices__item">
-              <Option back onClick={() => engine.cancelConfirm()}>
-                Not yet
-              </Option>
-            </li>
-          </ul>
-        }
-      >
-        {copy.text}
-      </NurseMessage>
+      <NurseMessage face="/assets/nurse/default.webp">{copy.text}</NurseMessage>
+      <ul className="choices dm-replies">
+        <li className="choices__item">
+          <Option onClick={() => (kind === "physical" ? engine.confirmPhysical() : engine.endExam())}>
+            {copy.yes}
+          </Option>
+        </li>
+        <li className="choices__item">
+          <Option back onClick={() => engine.cancelConfirm()}>
+            Not yet
+          </Option>
+        </li>
+      </ul>
     </div>
   );
 }
@@ -184,7 +179,7 @@ export function BottomBar() {
   );
 }
 
-/** HUD while examining: back / end, progress, zoom. */
+/** HUD while examining: end the exam, how much has been found, zoom. */
 export function ExamHud({
   zoom,
   onZoom,
@@ -195,9 +190,10 @@ export function ExamHud({
   onReset: () => void;
 }) {
   const { engine, snap } = useGame();
+  const found = EXAM_FINDINGS.filter((h) => snap.visited[h.knot]).length;
   return (
     <>
-      {/* Every finding examined: the tag nudges, but the count is never shown. */}
+      {/* Every finding examined: the tag nudges. */}
       <button
         type="button"
         className={`tag tag--end ${snap.examDone ? "tag--nudge" : ""}`}
@@ -208,44 +204,59 @@ export function ExamHud({
           <span className="tag__label">Finish exam</span>
         </span>
       </button>
-      <div className="examhud">
-        <p className="examhud__hint">
-          Look Herbert over and tap what you notice.
-          <small>Pinch or scroll to zoom, drag to move around</small>
-        </p>
+      <div className="examhud ui-box">
         <div className="examhud__row">
+          <p className="examhud__count" aria-live="polite">
+            {found} / {EXAM_FINDINGS.length} examined
+          </p>
           <span className="examhud__zoom" role="group" aria-label="Zoom">
-            <span title="Zoom out">
-              <TopicButton onClick={() => onZoom(0.8)}>−</TopicButton>
-            </span>
-            <span title="Reset zoom">
-              <TopicButton onClick={onReset}>{Math.round(zoom * 100)}%</TopicButton>
-            </span>
-            <span title="Zoom in">
-              <TopicButton onClick={() => onZoom(1.25)}>+</TopicButton>
-            </span>
+            <button type="button" className="btn" aria-label="Zoom out" onClick={() => onZoom(0.8)}>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+            <button type="button" className="btn" title="Reset zoom" onClick={onReset}>
+              {Math.round(zoom * 100)}%
+            </button>
+            <button type="button" className="btn" aria-label="Zoom in" onClick={() => onZoom(1.25)}>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M5 12h14M12 5v14" />
+              </svg>
+            </button>
           </span>
         </div>
+        <p className="ui-note">Pinch or scroll to zoom</p>
       </div>
     </>
   );
 }
 
-const OUTCOME_MARK = { correct: "✓", wrong: "✗", locked: "–", open: "·", timeout: "⏱" } as const;
+const OUTCOME_MARK = { correct: "✓", wrong: "✗", open: "·", timeout: "⏱" } as const;
+
+/** Drawn, not "🔒": phones render the character as a colour emoji. */
+function LockIcon() {
+  return (
+    <svg className="quiz__lock" viewBox="0 0 24 24" aria-hidden>
+      <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
 
 const OUTCOME_LABEL = {
   correct: "Correct",
   wrong: "Wrong",
-  locked: "Never unlocked",
+  locked: "You didn’t unlock this question",
   open: "Unanswered",
   timeout: "Out of time",
 } as const;
 
 /**
  * Shown when the exam ink reaches END: the quiz, one question at a time, then
- * the results, on the chart paper with the same options as the conversation.
- * From the results, any question opens a review that marks the right answer
- * (and the player's own pick). Questions and scoring live in lib/game/mcq.ts.
+ * the results, all written on the chart sheet in the chart's own format. From
+ * the results, a question they unlocked opens their own answer (the right one
+ * is never shown); a locked one shows only the question and doesn't open.
+ * Questions and scoring live in lib/game/mcq.ts.
  */
 export function Debrief() {
   const { engine, snap } = useGame();
@@ -260,15 +271,17 @@ export function Debrief() {
     return (
       <section className="card card--chart card--debrief">
         <ScrollArea key="notice">
-          <h2 className="debrief__title">Quiz time</h2>
-          <p className="quiz__notice">
+          <h2 className="ui-title">Quiz time</h2>
+          <p className="ui-body">
             Now a few questions about what you found. You have <strong>{QUIZ_TIME_LIMIT_MS / 60000} minutes</strong> to
             answer them. A countdown will run in the corner, and any question you haven’t answered when it ends
             counts as missed.
           </p>
-          <ul className="choices">
+          <ul className="choices choices--footer">
             <li className="choices__item">
-              <Option onClick={() => engine.startQuiz()}>Start the quiz</Option>
+              <Option forward onClick={() => engine.startQuiz()}>
+                Start the quiz
+              </Option>
             </li>
           </ul>
         </ScrollArea>
@@ -281,104 +294,97 @@ export function Debrief() {
       {q && <QuizClock />}
       <section className="card card--chart card--debrief">
         <ScrollArea key={q?.id ?? (review ? `review-${review.question.id}` : "results")}>
-        {q ? (
-          <>
-            <p className="quiz__progress">
-              Question {quiz.position} of {quiz.unlockedCount}
-              <small>
+          {q ? (
+            <>
+              <h2 className="ui-title">
+                Question {quiz.position} of {quiz.unlockedCount}
+              </h2>
+              <p className="quiz__count">
                 You unlocked {quiz.unlockedCount} of {quiz.total} questions
-              </small>
-            </p>
-            <h2 className="quiz__prompt">{q.prompt}</h2>
-            <ul className="choices">
-              {q.options.map((text, i) => (
-                <li key={text} className="choices__item">
-                  <Option onClick={() => engine.answerQuestion(q.id, i)}>{text}</Option>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : review ? (
-          <>
-            <p className={`quiz__progress quiz__progress--${review.outcome}`}>
-              {OUTCOME_LABEL[review.outcome]}
-              {review.outcome === "locked" && <small>You never asked about this, so it wasn’t part of the quiz.</small>}
-            </p>
-            <h2 className="quiz__prompt">{review.question.prompt}</h2>
-            <ul className="choices">
-              {review.question.options.map((text, i) => {
-                const right = i === review.question.answer;
-                const picked = i === review.given;
-                return (
-                  <li key={text} className="choices__item">
-                    <span className={`option option--static ${right ? "is-right" : ""} ${picked && !right ? "is-picked" : ""}`}>
+              </p>
+              <p className="quiz__prompt">{q.prompt}</p>
+              <ul className="chart__rows">
+                {q.options.map((text, i) => (
+                  <li key={`${q.id}-${i}`} className="chart__row">
+                    <SheetRow mark="○" chevron={false} onClick={() => engine.answerQuestion(q.id, i)}>
                       {text}
-                      {(right || picked) && (
-                        <small>
-                          {right && picked ? "Your answer · correct" : right ? "Correct answer" : "Your answer"}
-                        </small>
-                      )}
-                    </span>
+                    </SheetRow>
                   </li>
-                );
-              })}
-              <li className="choices__item">
-                <Option back onClick={() => setReviewId(null)}>
-                  Back to results
-                </Option>
-              </li>
-            </ul>
-          </>
-        ) : (
-          <>
-            <h2 className="debrief__title">Results</h2>
-            <p className="debrief__score">
-              Score <strong>{quiz.score}</strong> / 100
-            </p>
-            <p className="debrief__empathy">
-              <span>Empathy</span> {empathyLine(snap.empathy)}
-            </p>
-            <p className="quiz__progress">
-              {quiz.earned} of {quiz.total} correct · {quiz.unlockedCount} of {quiz.total} unlocked
-              <small>Tap a question to see the answer</small>
-            </p>
-            {quiz.sections.map((sec) => (
-              <div key={sec.section} className="quiz__section">
-                <h3 className="quiz__sectionname">
-                  {sec.label}
-                  <span>
-                    {sec.unlocked} of {sec.total} unlocked
-                  </span>
-                </h3>
-                <ul className="quiz__results">
-                  {quiz.rows
-                    .filter((r) => r.question.section === sec.section)
-                    .map(({ question, outcome }) => (
-                      <li key={question.id} className={`is-${outcome}`}>
-                        <button type="button" onClick={() => setReviewId(question.id)}>
-                          <span className="quiz__mark" aria-hidden>
-                            {OUTCOME_MARK[outcome]}
-                          </span>
-                          <span className="quiz__rowtext">
-                            {question.prompt}
-                            <small>{OUTCOME_LABEL[outcome]}</small>
-                          </span>
-                          <span className="quiz__chev" aria-hidden>
-                            ›
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                </ul>
-              </div>
-            ))}
-            <ul className="choices">
-              <li className="choices__item">
-                <Option onClick={() => engine.reset()}>Start over</Option>
-              </li>
-            </ul>
-          </>
-        )}
+                ))}
+              </ul>
+            </>
+          ) : review ? (
+            // Their own answer only: the right one is never shown.
+            <>
+              <h2 className="ui-title">{OUTCOME_LABEL[review.outcome]}</h2>
+              <p className="quiz__prompt">{review.question.prompt}</p>
+              <p className="chart__kv">
+                <span className="chart__key">Your answer</span>
+                <span className="ui-body">
+                  {review.given === undefined ? "You didn’t answer this one." : review.question.options[review.given]}
+                </span>
+              </p>
+              <ul className="choices choices--footer">
+                <li className="choices__item">
+                  <Option back onClick={() => setReviewId(null)}>
+                    Back to results
+                  </Option>
+                </li>
+              </ul>
+            </>
+          ) : (
+            <>
+              <h2 className="ui-title">Results</h2>
+              <p className="chart__kv">
+                <span className="chart__key">Score</span>
+                <span className="chart__val">{quiz.score} / 100</span>
+              </p>
+              <p className="chart__kv">
+                <span className="chart__key">Empathy</span>
+                <span className="ui-body">{empathyLine(snap.empathy)}</span>
+              </p>
+              <p className="quiz__count">
+                You unlocked {quiz.unlockedCount} of {quiz.total} questions and got {quiz.earned} right
+              </p>
+              <p className="ui-note">Tap a question you unlocked to see your answer.</p>
+              {quiz.sections.map((sec) => (
+                <div key={sec.section} className="quiz__section">
+                  <h3 className="quiz__sectionname">
+                    {sec.label}
+                    <span>
+                      {sec.unlocked} of {sec.total} unlocked
+                    </span>
+                  </h3>
+                  <ul className="chart__rows">
+                    {quiz.rows
+                      .filter((r) => r.question.section === sec.section)
+                      .map(({ question, outcome }) => {
+                        const locked = outcome === "locked";
+                        // A locked question is shown, but its answers stay hidden.
+                        return (
+                          <li key={question.id} className={`chart__row is-${outcome}`}>
+                            <SheetRow
+                              mark={locked ? <LockIcon /> : OUTCOME_MARK[outcome]}
+                              onClick={locked ? undefined : () => setReviewId(question.id)}
+                            >
+                              {question.prompt}
+                              <small>{OUTCOME_LABEL[outcome]}</small>
+                            </SheetRow>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </div>
+              ))}
+              <ul className="choices choices--footer">
+                <li className="choices__item">
+                  <Option back onClick={() => engine.reset()}>
+                    Restart game
+                  </Option>
+                </li>
+              </ul>
+            </>
+          )}
         </ScrollArea>
       </section>
     </>

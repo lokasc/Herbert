@@ -4,51 +4,62 @@ import { useDelayedPress } from "@/hooks/useDelayedPress";
 
 /*
  * Two buttons, both with a short "pressed" beat before firing so the pick reads:
- *   Option       something the player says or does (every choice in the game)
- *   TopicButton  tan tag (14 -> 16), for the exam's zoom controls
+ *   Option       something the player says or does
+ *   TopicButton  tan tag (14 -> 16): an interview topic
  */
 
 /**
- * One option, as in a dating sim: a full-width paper strip, text on the right.
- * `back` leads out of where you are; `done` ticks a topic already asked.
+ * One option, as in a dating sim: a full-width strip. `back` and `forward` move
+ * through the game (arrow before or after); on the chart sheet they are plain
+ * writing, all alike.
  */
 export function Option({
   children,
   onClick,
   back = false,
-  done = false,
-  disabled = false,
+  forward = false,
 }: {
   children: React.ReactNode;
-  onClick?: () => void;
+  onClick: () => void;
   back?: boolean;
-  done?: boolean;
-  disabled?: boolean;
+  forward?: boolean;
 }) {
-  const { pressed, press } = useDelayedPress(onClick ?? (() => {}));
+  const { pressed, press } = useDelayedPress(onClick);
   return (
     <button
       type="button"
-      disabled={disabled}
-      className={`option ${back ? "option--back" : ""} ${done ? "is-done" : ""} ${pressed ? "is-pressed" : ""}`}
+      className={`option ${back ? "option--back" : ""} ${forward ? "option--forward" : ""} ${pressed ? "is-pressed" : ""}`}
       onClick={press}
     >
-      {done && (
-        <span className="option__tick" aria-label="asked">
-          ✓
-        </span>
-      )}
       {children}
     </button>
   );
 }
 
-/** A tan tag (14_Topic_Button) that turns red (16) as it is pressed. */
-export function TopicButton({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
-  const { pressed, press } = useDelayedPress(onClick, 300);
+/**
+ * A tan tag (14_Topic_Button) that turns red (16) as it is pressed. `done` ticks
+ * a topic already asked; `disabled` is one that can't be picked again.
+ */
+export function TopicButton({
+  children,
+  onClick,
+  done = false,
+  disabled = false,
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  done?: boolean;
+  disabled?: boolean;
+}) {
+  const { pressed, press } = useDelayedPress(onClick ?? (() => {}), 300);
   return (
-    <button type="button" className={`topicbtn ${pressed ? "is-pressed" : ""}`} onClick={press}>
+    <button type="button" disabled={disabled} className={`topicbtn ${pressed ? "is-pressed" : ""}`} onClick={press}>
       <span className="topicbtn__text">{children}</span>
+      {done && (
+        <span className="topicbtn__tick" aria-label="asked">
+          ✓
+        </span>
+      )}
     </button>
   );
 }

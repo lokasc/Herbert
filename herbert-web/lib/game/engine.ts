@@ -584,7 +584,7 @@ export class GameEngine {
   /** Click on a body hotspot: jump straight to its knot (like StartChart does). */
   examine(knot: string) {
     if (this.phase !== "exam" || !this.exam || this.mode !== "explore" || this.confirming) return;
-    // Each finding is discussed once; its hotspot stays marked but does nothing.
+    // Each finding is discussed once; its hotspot then does nothing.
     if (this.exam.visited(knot)) return;
     this.mode = "interview";
     this.exam.goTo(knot);

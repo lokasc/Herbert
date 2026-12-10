@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useGame } from "./GameContext";
-import { Option } from "./Buttons";
+import { Option, TopicButton } from "./Buttons";
 import { ScrollArea } from "./ScrollArea";
 import { useTypewriter } from "@/hooks/useTypewriter";
 import { INTERVIEW_TOPICS, topicFromChoice } from "@/lib/game/content";
@@ -32,7 +32,7 @@ export function TapCue({ show }: { show: boolean }) {
   );
 }
 
-/** What the player can say or do: a stack of options, one to a line. */
+/** What the player can say or do, one to a line: hub topics are tan tags, the rest paper strips. */
 export function ChoiceList({ className = "" }: { className?: string }) {
   const { engine, snap } = useGame();
   const onHub = snap.choices.some((c) => choiceKind(c) === "topic");
@@ -53,20 +53,20 @@ export function ChoiceList({ className = "" }: { className?: string }) {
           {topics.map((t) => {
             const open = snap.choices.find((c) => c.text.trim() === t.choice);
             return (
-              <Option
+              <TopicButton
                 key={t.knot}
                 done={snap.asked[t.knot]}
                 disabled={!open}
                 onClick={open ? () => engine.choose(open.index) : undefined}
               >
                 {t.label}
-              </Option>
+              </TopicButton>
             );
           })}
           {extra.map((c) => (
-            <Option key={c.index} onClick={() => engine.choose(c.index)}>
+            <TopicButton key={c.index} onClick={() => engine.choose(c.index)}>
               {topicFromChoice(c.text)}
-            </Option>
+            </TopicButton>
           ))}
         </li>
       )}

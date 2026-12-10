@@ -1,0 +1,314 @@
+/*
+ * The style sheet: boxes, buttons, options and text. One outline, one shadow,
+ * one typeface, one reading size. Colour says what a box is: cream is Herbert
+ * (and notes), sage is you, tan is something to tap. Screen layout stays in
+ * globals.css; if something looks like a box or a button, style it here.
+ */
+
+:root {
+  --paper: #fdf8ea;
+  --paper-edge: #b9c4cc;
+  --ink: #2f2a24;
+  --ink-soft: #6a6055;
+  --herbert: #8a4b3a;
+  --you: #3d6a55;
+  --nurse: #3b5c78;
+  --line: #6b5540; /* the hand-drawn edge of boxes and options */
+  --wobble: 4cqw 3cqw 4.4cqw 3.2cqw / 3.4cqw 4.4cqw 3cqw 4cqw;
+  --you-paper: #dcead4; /* what you say */
+  --tap: #ecd2a8; /* anything you can pick: the tan of the tags */
+  --tap-hover: #e4c391;
+  --tap-pressed: #d9b178;
+  --edge: 0.4cqw solid var(--line); /* the one outline */
+  --shadow: 0 0.6cqw 1.4cqw rgba(30, 20, 8, 0.25); /* and the one shadow */
+  --wall: #e9e2d0;
+
+  /*
+   * One typeface, and one size for everything read or tapped (sentence case, no
+   * all-caps, no tracking). Italic is for thoughts and asides.
+   */
+  --t-display: 7.4cqw; /* screen titles */
+  --t-lead: 5.8cqw; /* the quiz question being asked */
+  --t-body: 5cqw; /* speech, options, names, tags, chart, quiz */
+  --t-note: 4.2cqw; /* italic asides, "Tap to continue" */
+
+  /* the chart sheet is the same size every time */
+  --chart-h: min(160cqw, 94cqh);
+}
+
+/* ---------- text ---------- */
+
+/* a screen's heading */
+.ui-title {
+  margin: 0 0 2cqw;
+  font-size: var(--t-display);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #3a4a57;
+}
+.ui-body {
+  margin: 0 0 3cqw;
+  font-size: var(--t-body);
+}
+/* asides and hints */
+.ui-note {
+  margin: 0 0 2cqw;
+  font-size: var(--t-note);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* ---------- the box ---------- */
+
+/* Herbert's speech, options, buttons, notes and panels are all this */
+.ui-box,
+.msg--herbert,
+.msg--player,
+.option,
+.btn,
+.coach {
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--edge);
+  border-radius: var(--wobble);
+  box-shadow: var(--shadow);
+}
+
+/* a short how-to note (Coach) */
+.coach {
+  margin: 0 0 3cqw;
+  padding: 2.4cqw 4.4cqw;
+  font-size: var(--t-body);
+  line-height: 1.3;
+  animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+/* ---------- messages ---------- */
+
+.msg {
+  flex: none;
+  padding: 3.2cqw 4.6cqw;
+  animation: fade 0.25s both;
+}
+.msg__name {
+  margin: 0 0 0.8cqw;
+  font-size: var(--t-body);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.msg__text {
+  margin: 0;
+  font-size: var(--t-body);
+  line-height: 1.4;
+}
+.msg__ghost {
+  visibility: hidden;
+}
+
+/* whoever speaks has a box (above) with their name in it */
+.msg--herbert {
+  position: relative;
+}
+/* his has a tail, pointing up at him */
+.msg--herbert::before {
+  content: "";
+  position: absolute;
+  top: -2.5cqw;
+  left: 54%;
+  width: 4.2cqw;
+  height: 4.2cqw;
+  background: var(--paper);
+  border-left: var(--edge);
+  border-top: var(--edge);
+  transform: rotate(45deg);
+}
+.msg--herbert .msg__name {
+  color: var(--herbert);
+}
+.msg--annoyed .msg__text {
+  color: #8c2f20;
+}
+.msg--player {
+  background: var(--you-paper);
+}
+.msg--player .msg__name {
+  color: var(--you);
+}
+/* thoughts and the narrator are nobody speaking: italic, no box */
+.msg--narrator {
+  color: #fdf8ea;
+  text-shadow: 0 0.2cqw 1cqw rgba(20, 12, 4, 0.9);
+}
+.msg--narrator .msg__text {
+  font-style: italic;
+}
+
+/* the one "go on" cue, the same under every message */
+.tapcue {
+  display: block;
+  margin-top: 3.4cqw;
+  font-size: var(--t-note);
+  line-height: 1;
+  opacity: 0;
+}
+.tapcue b {
+  display: inline-block;
+  margin-left: 0.8cqw;
+}
+.tapcue.is-on {
+  opacity: 0.75;
+}
+.tapcue.is-on b {
+  animation: nudge-right 1.1s ease-in-out infinite;
+}
+@keyframes nudge-right {
+  50% {
+    transform: translateX(1cqw);
+  }
+}
+
+/* ---------- buttons ---------- */
+
+/* a compact button (zoom controls) */
+.btn {
+  background: var(--tap);
+  display: inline-grid;
+  place-items: center;
+  min-width: 11cqw;
+  height: 9.5cqw;
+  padding: 0 2.4cqw;
+  font-size: var(--t-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition:
+    transform 0.15s,
+    background-color 0.18s;
+}
+.btn svg {
+  width: 4.6cqw;
+  height: 4.6cqw;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.btn:hover,
+.btn:focus-visible {
+  background: var(--tap-hover);
+  outline: none;
+}
+.btn:active {
+  background: var(--tap-pressed);
+  transform: scale(0.95);
+}
+
+/* ---------- options ---------- */
+
+/*
+ * Options: full-width paper strips, one to a line, set left like the rest.
+ */
+.choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.8cqw;
+}
+.choices--footer {
+  margin-top: 7cqw;
+}
+.choices__item {
+  display: flex;
+  animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.choices__topics {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.8cqw;
+  animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.choices__hint {
+  font-size: var(--t-note);
+  font-style: italic;
+  opacity: 0.8;
+}
+.dialogue .choices__hint {
+  color: #fdf8ea;
+}
+.option {
+  background: var(--tap);
+  display: block;
+  width: 100%;
+  padding: 2cqw 4cqw;
+  font-size: var(--t-body);
+  line-height: 1.3;
+  text-align: left;
+  transition:
+    transform 0.18s cubic-bezier(0.3, 1.5, 0.5, 1),
+    background-color 0.18s;
+}
+button.option:not(:disabled):hover,
+button.option:not(:disabled):focus-visible {
+  background: var(--tap-hover);
+  transform: translateX(0.8cqw);
+  outline: none;
+}
+button.option:not(:disabled):active,
+button.option.is-pressed {
+  background: var(--tap-pressed);
+  transform: scale(0.98);
+}
+.option--back {
+  background: rgba(236, 210, 168, 0.86);
+  color: var(--ink-soft);
+}
+.option--back::before {
+  content: "←";
+  margin-right: 2cqw;
+}
+.option--forward::after {
+  content: "→";
+  margin-left: 2cqw;
+}
+
+/* ---------- topic tags (14_Topic_Button -> 16 when pressed) ---------- */
+.topicbtn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2.2cqw;
+  border: solid transparent;
+  border-width: 0;
+  border-image: url("/assets/ui/tag.webp") 40 40 40 110 fill / 2.2cqw 2.2cqw 2.2cqw 5.9cqw stretch;
+  background: none;
+  padding: 1.4cqw 3.6cqw 1.6cqw 7cqw;
+  font-weight: 700;
+  font-size: var(--t-body);
+  line-height: 1.15;
+  color: #4a3320;
+  white-space: nowrap;
+  filter: drop-shadow(0 0.5cqw 0.7cqw rgba(60, 40, 20, 0.3));
+  transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.topicbtn__tick {
+  color: var(--you);
+}
+.topicbtn:disabled {
+  cursor: default;
+  filter: saturate(0.5) opacity(0.65);
+}
+.topicbtn.is-pressed .topicbtn__tick {
+  color: #fbf3ea;
+}
+.topicbtn:not(:disabled):hover,
+.topicbtn:not(:disabled):focus-visible {
+  transform: translateY(-0.8cqw) rotate(-1.5deg);
+  outline: none;
+}
+.topicbtn.is-pressed {
+  border-image-source: url("/assets/ui/topic-header.webp");
+  border-image-slice: 50 50 50 130 fill;
+  color: #fbf3ea;
+  transform: scale(0.97) rotate(-1.5deg);
+}

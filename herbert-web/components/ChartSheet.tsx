@@ -23,12 +23,12 @@ export function ChartSheet() {
   return (
     <section className="card card--chart">
       <ScrollArea key={isHub ? "hub" : snap.beatId}>
-        <h2 className="chart__title">Patient Chart</h2>
+        <h2 className="ui-title">Patient Chart</h2>
 
         {isHub ? (
           <>
             {snap.lines.map((l) => (
-              <p key={l.id} className="chart__lede">
+              <p key={l.id} className="ui-note">
                 {l.text}
               </p>
             ))}
@@ -41,9 +41,13 @@ export function ChartSheet() {
                     className={`chart__row ${seen ? "is-seen" : ""}`}
                     style={{ animationDelay: `${i * 50}ms` }}
                   >
-                    <ChartRow seen={!!seen} onClick={() => engine.choose(c.index)}>
+                    <SheetRow
+                      mark={seen ? "✓" : ""}
+                      markLabel={seen ? "read" : undefined}
+                      onClick={() => engine.choose(c.index)}
+                    >
                       {c.text}
-                    </ChartRow>
+                    </SheetRow>
                   </li>
                 );
               })}
@@ -69,7 +73,7 @@ export function ChartSheet() {
                     <span className="chart__val">{m[2]}</span>
                   </p>
                 ) : (
-                  <p key={l.id} className="chart__para">
+                  <p key={l.id} className="ui-body">
                     {l.text}
                   </p>
                 );
@@ -83,20 +87,45 @@ export function ChartSheet() {
   );
 }
 
-/** One line of the chart: ticked once read, with a highlighter sweep on hover. */
-function ChartRow({ children, onClick, seen }: { children: React.ReactNode; onClick: () => void; seen: boolean }) {
-  const { pressed, press } = useDelayedPress(onClick);
-  return (
-    <button type="button" className={`chart__btn ${pressed ? "is-pressed" : ""}`} onClick={press}>
-      <span className="chart__tick" aria-label={seen ? "read" : undefined}>
-        {seen ? "✓" : ""}
+/**
+ * One line written on the sheet (chart and quiz): a mark column, the words with
+ * a highlighter sweep on hover, and a chevron when it opens something. Without
+ * `onClick` it is plain, finished text.
+ */
+export function SheetRow({
+  children,
+  onClick,
+  mark = "",
+  markLabel,
+  chevron = true,
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  mark?: React.ReactNode;
+  markLabel?: string;
+  chevron?: boolean;
+}) {
+  const { pressed, press } = useDelayedPress(onClick ?? (() => {}));
+  const inner = (
+    <>
+      <span className="chart__tick" role={markLabel ? "img" : undefined} aria-label={markLabel}>
+        {mark}
       </span>
       <span className="chart__label">
         <span>{children}</span>
       </span>
-      <span className="chart__chev" aria-hidden>
-        ›
-      </span>
+      {onClick && chevron && (
+        <span className="chart__chev" aria-hidden>
+          ›
+        </span>
+      )}
+    </>
+  );
+  return onClick ? (
+    <button type="button" className={`chart__btn ${pressed ? "is-pressed" : ""}`} onClick={press}>
+      {inner}
     </button>
+  ) : (
+    <div className="chart__btn">{inner}</div>
   );
 }
