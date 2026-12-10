@@ -2,43 +2,97 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "./GameContext";
-import { NavButton, ReplyButton, TopicButton } from "./Buttons";
+import { Option, TopicButton } from "./Buttons";
 import { ScrollArea } from "./ScrollArea";
-import { Coach } from "./DialogueCard";
+import { Coach, TapCue } from "./DialogueCard";
 import { QUIZ_TIME_LIMIT_MS } from "@/lib/game/clock";
 import { empathyLine } from "@/lib/game/empathy";
 import { nurseMood } from "@/lib/game/content";
 
-/** The nurse's face in the painted frame (11_Nurse_Frame). */
-function NursePortrait({ src }: { src: string }) {
+/** A direct message from the nurse: round avatar, name, chat bubble. */
+function NurseMessage({
+  face,
+  mood = "default",
+  children,
+  after,
+}: {
+  face: string;
+  mood?: string;
+  children: React.ReactNode;
+  after: React.ReactNode;
+}) {
   return (
-    <span className="nurse__portrait">
-      <img className="nurse__face" src={src} alt="" draggable={false} />
-      <img className="nurse__frame" src="/assets/ui/nurse-frame.webp" alt="" draggable={false} />
+    <span className={`dm dm--${mood}`}>
+      <img className="dm__avatar" src={face} alt="" draggable={false} />
+      <span className="dm__body">
+        <span className="dm__name">Nurse</span>
+        <span className="dm__bubble">{children}</span>
+        {after}
+      </span>
     </span>
   );
 }
 
-/** Nurse feedback: portrait + speech card; tap to dismiss. */
+/**
+ * Nurse feedback. It covers the conversation, and is left the same way as
+ * Herbert's messages: tap anywhere (or Space / Enter).
+ */
 export function NurseCard() {
-  const { engine, snap } = useGame();
-  const n = snap.nurse;
-  if (!n) return null;
-  const mood = nurseMood(n.text);
+  const { snap } = useGame();
+  return snap.nurse ? <NurseFeedback key={snap.nurse.id} text={snap.nurse.text} /> : null;
+}
+
+function NurseFeedback({ text }: { text: string }) {
+  const { engine } = useGame();
+  // A beat before it can be dismissed, so quick tapping doesn't skip past it.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 450);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if ((ev.key !== " " && ev.key !== "Enter") || ev.repeat || !ready) return;
+      ev.preventDefault();
+      engine.dismissNurse();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [engine, ready]);
+  const mood = nurseMood(text);
   return (
-    <button
-      type="button"
-      className={`nurse nurse--${mood}`}
-      onClick={() => engine.dismissNurse()}
-      key={n.id}
-    >
-      <NursePortrait src={`/assets/nurse/${mood}.webp`} />
-      <span className="nurse__bubble">
-        <span className="nurse__who">Nurse</span>
-        <span className="nurse__text">{n.text}</span>
-        <span className="nurse__hint">tap to continue</span>
-      </span>
+    <button type="button" className="dm-layer" onClick={() => ready && engine.dismissNurse()}>
+      <NurseMessage face={`/assets/nurse/${mood}.webp`} mood={mood} after={<TapCue show={ready} />}>
+        {text}
+      </NurseMessage>
     </button>
+  );
+}
+
+/** Top-left notifications (an icon and a line, no box), gone by themselves. */
+export function Notices() {
+  const { snap } = useGame();
+  return (
+    <ul className="notices" aria-live="polite">
+      {snap.notices.map((n) => (
+        <NoticeItem key={n.id} id={n.id} text={n.text} />
+      ))}
+    </ul>
+  );
+}
+
+function NoticeItem({ id, text }: { id: number; text: string }) {
+  const { engine } = useGame();
+  useEffect(() => {
+    const t = setTimeout(() => engine.dismissNotice(id), 4500);
+    return () => clearTimeout(t);
+  }, [id, engine]);
+  return (
+    <li className="notice">
+      {/* placeholder icon: swap public/assets/ui/notice-icon.svg for the team's art */}
+      <img className="notice__icon" src="/assets/ui/notice-icon.svg" alt="" draggable={false} />
+      {text}
+    </li>
   );
 }
 
@@ -65,24 +119,26 @@ export function NurseConfirm() {
   if (!kind) return null;
   const copy = CONFIRM_COPY[kind];
   return (
-    <div className="nurse nurse--confirm" role="alertdialog" aria-label={copy.label}>
-      <NursePortrait src="/assets/nurse/default.webp" />
-      <span className="nurse__bubble">
-        <span className="nurse__who">Nurse</span>
-        <span className="nurse__text">{copy.text}</span>
-        <ul className="choices choices--confirm">
-          <li className="choices__item choices__item--reply">
-            <ReplyButton onClick={() => (kind === "physical" ? engine.confirmPhysical() : engine.endExam())}>
-              {copy.yes}
-            </ReplyButton>
-          </li>
-          <li className="choices__item choices__item--back">
-            <NavButton dir="back" onClick={() => engine.cancelConfirm()}>
-              Not yet
-            </NavButton>
-          </li>
-        </ul>
-      </span>
+    <div className="dm-layer dm-layer--confirm" role="alertdialog" aria-label={copy.label}>
+      <NurseMessage
+        face="/assets/nurse/default.webp"
+        after={
+          <ul className="choices">
+            <li className="choices__item">
+              <Option onClick={() => (kind === "physical" ? engine.confirmPhysical() : engine.endExam())}>
+                {copy.yes}
+              </Option>
+            </li>
+            <li className="choices__item">
+              <Option back onClick={() => engine.cancelConfirm()}>
+                Not yet
+              </Option>
+            </li>
+          </ul>
+        }
+      >
+        {copy.text}
+      </NurseMessage>
     </div>
   );
 }
@@ -187,7 +243,7 @@ const OUTCOME_LABEL = {
 
 /**
  * Shown when the exam ink reaches END: the quiz, one question at a time, then
- * the results, in the interview folder with reply buttons for the answers.
+ * the results, on the chart paper with the same options as the conversation.
  * From the results, any question opens a review that marks the right answer
  * (and the player's own pick). Questions and scoring live in lib/game/mcq.ts.
  */
@@ -202,7 +258,7 @@ export function Debrief() {
   // Before the first question: say what is coming. The countdown starts on "Start".
   if (!snap.quizStarted) {
     return (
-      <section className="card card--folder card--debrief">
+      <section className="card card--chart card--debrief">
         <ScrollArea key="notice">
           <h2 className="debrief__title">Quiz time</h2>
           <p className="quiz__notice">
@@ -211,8 +267,8 @@ export function Debrief() {
             counts as missed.
           </p>
           <ul className="choices">
-            <li className="choices__item choices__item--continue">
-              <NavButton onClick={() => engine.startQuiz()}>Start the quiz</NavButton>
+            <li className="choices__item">
+              <Option onClick={() => engine.startQuiz()}>Start the quiz</Option>
             </li>
           </ul>
         </ScrollArea>
@@ -223,7 +279,7 @@ export function Debrief() {
   return (
     <>
       {q && <QuizClock />}
-      <section className="card card--folder card--debrief">
+      <section className="card card--chart card--debrief">
         <ScrollArea key={q?.id ?? (review ? `review-${review.question.id}` : "results")}>
         {q ? (
           <>
@@ -236,8 +292,8 @@ export function Debrief() {
             <h2 className="quiz__prompt">{q.prompt}</h2>
             <ul className="choices">
               {q.options.map((text, i) => (
-                <li key={text} className="choices__item choices__item--reply">
-                  <ReplyButton onClick={() => engine.answerQuestion(q.id, i)}>{text}</ReplyButton>
+                <li key={text} className="choices__item">
+                  <Option onClick={() => engine.answerQuestion(q.id, i)}>{text}</Option>
                 </li>
               ))}
             </ul>
@@ -254,8 +310,8 @@ export function Debrief() {
                 const right = i === review.question.answer;
                 const picked = i === review.given;
                 return (
-                  <li key={text} className="choices__item choices__item--reply">
-                    <span className={`reply reply--static ${right ? "is-right" : ""} ${picked && !right ? "is-picked" : ""}`}>
+                  <li key={text} className="choices__item">
+                    <span className={`option option--static ${right ? "is-right" : ""} ${picked && !right ? "is-picked" : ""}`}>
                       {text}
                       {(right || picked) && (
                         <small>
@@ -266,10 +322,10 @@ export function Debrief() {
                   </li>
                 );
               })}
-              <li className="choices__item choices__item--back">
-                <NavButton dir="back" onClick={() => setReviewId(null)}>
+              <li className="choices__item">
+                <Option back onClick={() => setReviewId(null)}>
                   Back to results
-                </NavButton>
+                </Option>
               </li>
             </ul>
           </>
@@ -317,8 +373,8 @@ export function Debrief() {
               </div>
             ))}
             <ul className="choices">
-              <li className="choices__item choices__item--continue">
-                <NavButton onClick={() => engine.reset()}>Start over</NavButton>
+              <li className="choices__item">
+                <Option onClick={() => engine.reset()}>Start over</Option>
               </li>
             </ul>
           </>

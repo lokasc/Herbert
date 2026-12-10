@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#fdf8ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <!-- placeholder: heart with a pulse line, until the team draws one -->
+  <path d="M24 41C11 32 6 25 6 18a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 7-5 14-18 23Z"/>
+  <path d="M9 23h9l4-7 5 13 3-6h9"/>
+</svg>

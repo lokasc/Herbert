@@ -1,15 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, Source_Serif_4 } from "next/font/google";
+import { Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 
 const serif = Source_Serif_4({
   variable: "--font-serif",
   subsets: ["latin"],
-  display: "swap",
-});
-const hand = Caveat({
-  variable: "--font-hand",
-  subsets: ["latin"],
+  style: ["normal", "italic"], // thoughts are set in italics
   display: "swap",
 });
 
@@ -27,7 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${hand.variable}`}>
+    <html lang="en" className={serif.variable}>
       <body>{children}</body>
     </html>
   );

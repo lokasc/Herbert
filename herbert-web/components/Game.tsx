@@ -13,6 +13,7 @@ import {
   ExamHud,
   NurseCard,
   NurseConfirm,
+  Notices,
   SoundToggle,
 } from "./Overlays";
 import { usePanZoom } from "@/hooks/usePanZoom";
@@ -107,6 +108,7 @@ function GameView({ engine }: { engine: GameEngine }) {
 
           <NurseCard />
           <NurseConfirm />
+          <Notices />
           <SoundToggle />
           {debug && <DebugPanel />}
         </div>

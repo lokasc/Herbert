@@ -19,8 +19,12 @@ export interface Line {
   emotion?: "angry" | "happy";
   /** Herbert is annoyed because the same topic was asked again. */
   repeat?: boolean;
-  /** The player's picked reply (ink choices are bracketed, so ink never prints it). */
-  reply?: boolean;
+}
+
+/** A short message in the top-left corner ("New topic unlocked: …"). */
+export interface Notice {
+  id: number;
+  text: string;
 }
 
 export interface Choice {
@@ -45,16 +49,9 @@ export interface Snapshot {
   lines: Line[];
   /** Index into `lines` for dialogue-style display (interview). */
   cursor: number;
-  /**
-   * The conversation so far on the interview card: lines already read plus the
-   * player's picked replies. Cleared when a new topic starts or the card closes.
-   * May overlap `lines` (same ids); the card shows each id once.
-   */
-  transcript: Line[];
-  /** Name of the topic being discussed ("Main complaint", "Neck"); shown as the red tag. */
-  topic: string | null;
   choices: Choice[];
   nurse: Line | null;
+  notices: Notice[];
   empathy: number;
   /** Every global ink variable of the active story, for the debug panel + UI. */
   vars: Record<string, InkValue>;

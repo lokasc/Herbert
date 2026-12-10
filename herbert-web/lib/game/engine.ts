@@ -1,10 +1,11 @@
 import { Story } from "inkjs";
 import { CaseClock, QUIZ_TIME_LIMIT_MS, type ClockSave } from "./clock";
-import { CHART_ROW_KNOT, EXAM_FINDINGS, HOTSPOTS, INTERVIEW_TOPICS, topicFromChoice } from "./content";
+import { CHART_ROW_KNOT, EXAM_FINDINGS, INTERVIEW_TOPICS } from "./content";
 import { buildQuiz } from "./mcq";
 import type {
   Choice,
   Confirm,
+  Notice,
   InkValue,
   Line,
   Mode,
@@ -26,8 +27,8 @@ const SPEAKER_RE = /^(Player|Herbert|Nurse):\s*/i;
 const EMPATHY_DEBUG_RE = /^Current empathy:/i;
 /** Spoken lines are wrapped in straight or curly quotes in the ink; strip them for display. */
 const WRAPPING_QUOTES_RE = /^["\u201C]([\s\S]*)["\u201D]$/;
-/** A choice the player says out loud (vs. "Continue", "Ask about …"): it goes into the transcript. */
-const SPOKEN_CHOICE_RE = /^["\u201C]/;
+/** System lines that only repeat what the unlock notice says. */
+const GENERIC_NOTICE_RE = /^(new information available|you may want to note|you can now ask|you have reviewed)/i;
 
 
 /**
@@ -63,6 +64,7 @@ class StoryRunner {
    */
   pump(nextLineId: () => number) {
     const lines: Line[] = [];
+    const system: string[] = [];
     let nurse: Line | null = null;
 
     while (this.story.canContinue) {
@@ -71,7 +73,10 @@ class StoryRunner {
       const text = raw.trim();
       if (!text) continue;
       if (tags.includes("empathyscore") || EMPATHY_DEBUG_RE.test(text)) continue;
-      if (tags.includes("system_message")) continue;
+      if (tags.includes("system_message")) {
+        system.push(text);
+        continue;
+      }
       const line = parseLine(text, tags, nextLineId());
       if (line.speaker === "nurse") nurse = line;
       else lines.push(line);
@@ -83,7 +88,7 @@ class StoryRunner {
       tags: c.tags ?? [],
     }));
     const ended = choices.length === 0 && !this.story.canContinue;
-    return { lines, nurse, choices, ended };
+    return { lines, system, nurse, choices, ended };
   }
 
   goTo(path: string) {
@@ -197,8 +202,6 @@ interface SaveData {
   intro: boolean;
   lines: Line[];
   cursor: number;
-  transcript: Line[];
-  topic: string | null;
   choices: Choice[];
   nurse: Line | null;
   ended: boolean;
@@ -239,10 +242,11 @@ export class GameEngine {
   private intro = true;
   private lines: Line[] = [];
   private cursor = 0;
-  private transcript: Line[] = [];
-  private topic: string | null = null;
   private choices: Choice[] = [];
   private nurse: Line | null = null;
+  /** Top-left notifications; passing, so never saved. */
+  private notices: Notice[] = [];
+  private noticeCounter = 0;
   private ended = false;
   private examStarted = false;
   private confirming: Confirm | null = null;
@@ -278,8 +282,6 @@ export class GameEngine {
         intro: this.intro,
         lines: this.lines,
         cursor: this.cursor,
-        transcript: this.transcript,
-        topic: this.topic,
         choices: this.choices,
         nurse: this.nurse,
         ended: this.ended,
@@ -325,8 +327,6 @@ export class GameEngine {
       this.intro = data.intro;
       this.lines = data.lines;
       this.cursor = data.cursor;
-      this.transcript = data.transcript;
-      this.topic = data.topic;
       this.choices = data.choices;
       this.nurse = data.nurse;
       this.ended = data.ended;
@@ -385,10 +385,9 @@ export class GameEngine {
       beatId: this.beatCounter,
       lines: this.lines,
       cursor: this.cursor,
-      transcript: this.transcript,
-      topic: this.topic,
       choices: this.choices,
       nurse: this.nurse,
+      notices: this.notices,
       empathy,
       vars,
       visited,
@@ -423,9 +422,9 @@ export class GameEngine {
     this.intro = true;
     this.lines = [];
     this.cursor = 0;
-    this.clearConversation();
     this.choices = [];
     this.nurse = null;
+    this.notices = [];
     this.ended = false;
     this.examStarted = false;
     this.confirming = null;
@@ -447,17 +446,17 @@ export class GameEngine {
 
   private nextLineId = () => ++this.lineCounter;
 
-  /** Start the interview card's message log afresh (new topic, or the card closed). */
-  private clearConversation(topic: string | null = null) {
-    this.transcript = [];
-    this.topic = topic;
-  }
-
   /** Run the active story to its next choice point and fold it into display state. */
   private runBeat() {
     const runner = this.active;
     this.pendingMode = null;
+    const locked = INTERVIEW_TOPICS.filter((t) => t.unlockVar && !this.main.getVar(t.unlockVar));
     const beat = runner.pump(this.nextLineId);
+    // One notice per thing that changed: a topic opening, or something found
+    // out. The ink's own "you reviewed / you can now ask" lines are dropped.
+    for (const t of locked)
+      if (this.main.getVar(t.unlockVar!)) this.notify(`New topic unlocked: ${t.label}`);
+    for (const text of beat.system) if (!GENERIC_NOTICE_RE.test(text)) this.notify(text);
     const inferred = inferMode(beat.choices, this.phase);
     // Every beat re-decides the screen: an explicit switchState wins, else infer
     // from the choices, else fall back to the plain dialogue card.
@@ -484,11 +483,6 @@ export class GameEngine {
     this.choices = beat.choices;
     this.ended = beat.ended;
 
-    // The log belongs to one topic on the interview card: back at the question
-    // hub, or off the card altogether, it starts over.
-    const atHub = beat.choices.some((c) => topicFromChoice(c.text));
-    if (this.mode !== "interview" || atHub) this.clearConversation();
-
     if (beat.ended && this.phase === "exam") {
       this.syncEmpathyBack();
       this.mode = "debrief";
@@ -502,7 +496,16 @@ export class GameEngine {
     else if (this.mode === "base" || this.mode === "chart") this.clock.start();
   }
 
+  private notify(text: string) {
+    this.notices = [...this.notices, { id: ++this.noticeCounter, text }];
+  }
+
   // ---------- player actions ----------
+  dismissNotice(id: number) {
+    this.notices = this.notices.filter((n) => n.id !== id);
+    this.emit();
+  }
+
   /** Click on the dialogue card while more lines are queued. */
   advanceLine() {
     if (this.cursor < this.lines.length - 1) {
@@ -514,29 +517,9 @@ export class GameEngine {
   choose(index: number) {
     const choice = this.choices.find((c) => c.index === index);
     if (!choice) return;
-    const topic = topicFromChoice(choice.text);
-    if (topic) this.clearConversation(topic);
-    else if (this.mode === "interview") this.logChoice(choice);
     this.active.story.ChooseChoiceIndex(index);
     this.runBeat();
     this.emit();
-  }
-
-  /** Move what the player has read, and the reply they picked, into the transcript. */
-  private logChoice(choice: Choice) {
-    // A choices-only beat keeps the previous lines on screen; don't log them twice.
-    const logged = new Set(this.transcript.map((l) => l.id));
-    const read = this.lines.slice(0, this.cursor + 1).filter((l) => !logged.has(l.id));
-    this.transcript = [...this.transcript, ...read];
-    const text = choice.text.trim();
-    if (SPOKEN_CHOICE_RE.test(text))
-      this.transcript.push({
-        id: this.nextLineId(),
-        speaker: "player",
-        text: text.replace(WRAPPING_QUOTES_RE, "$1"),
-        tags: [],
-        reply: true,
-      });
   }
 
   dismissNurse() {
@@ -593,7 +576,6 @@ export class GameEngine {
     for (const name of ["empathy", "medications_question_asked", "oxygen_question_asked"])
       this.exam.setVar(name, this.main.getVar(name));
     this.mode = "interview"; // consent question is a normal dialogue card
-    this.clearConversation("Physical exam");
     this.runBeat();
     this.examStarted = true;
     this.emit();
@@ -605,7 +587,6 @@ export class GameEngine {
     // Each finding is discussed once; its hotspot stays marked but does nothing.
     if (this.exam.visited(knot)) return;
     this.mode = "interview";
-    this.clearConversation(HOTSPOTS.find((h) => h.knot === knot)?.label ?? null);
     this.exam.goTo(knot);
     // Examination dialogue never calls switchState, so it stays in dialogue
     // mode until the hub knot (Physical_Exam) switches back to "explore".

@@ -94,7 +94,10 @@ export function ScrollArea({
   return (
     <div className={`scrollarea ${overflow ? "has-overflow" : ""} ${className}`}>
       <div ref={view} className={`card__scroll ${viewClassName}`} onScroll={measure}>
-        <div ref={content}>{children}</div>
+        {/* entry animations slide content, which counts as overflow until they end */}
+        <div ref={content} onAnimationEnd={measure}>
+          {children}
+        </div>
       </div>
       {overflow && (
         <div className="scrollbar" onClick={(e) => e.stopPropagation()}>

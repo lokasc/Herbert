@@ -61,19 +61,19 @@ export interface InterviewTopic {
   choice: string;
   /** knot that marks it as asked */
   knot: string;
-  /** opens up after reading the chart */
-  fromChart?: boolean;
+  /** ink variable set by reading the chart row that opens this topic */
+  unlockVar?: string;
 }
 export const INTERVIEW_TOPICS: InterviewTopic[] = [
   { label: "Main complaint", choice: "Ask about his main complaint", knot: "Main_Complaint" },
   { label: "Other symptoms", choice: "Ask about other symptoms", knot: "Other_Symptoms_Question" },
   { label: "Diet", choice: "Ask about his diet", knot: "Diet_Question" },
   { label: "Drinking habits", choice: "Ask about his drinking habits", knot: "Drinking_Question" },
-  { label: "Blood pressure", choice: "Ask about his blood pressure", knot: "bloodpressure_Convo", fromChart: true },
-  { label: "Oxygen", choice: "Ask about his oxygen", knot: "oxygen_Convo", fromChart: true },
-  { label: "Medical history", choice: "Ask about his medical history", knot: "History_Convo", fromChart: true },
-  { label: "Age", choice: "Ask about his age", knot: "Age_Convo", fromChart: true },
-  { label: "Medications", choice: "Ask about his medications", knot: "Medications_Convo", fromChart: true },
+  { label: "Blood pressure", choice: "Ask about his blood pressure", knot: "bloodpressure_Convo", unlockVar: "bloodpressure_chart_question" },
+  { label: "Oxygen", choice: "Ask about his oxygen", knot: "oxygen_Convo", unlockVar: "oxygen_chart_question" },
+  { label: "Medical history", choice: "Ask about his medical history", knot: "History_Convo", unlockVar: "history_chart_question" },
+  { label: "Age", choice: "Ask about his age", knot: "Age_Convo", unlockVar: "age_chart_question" },
+  { label: "Medications", choice: "Ask about his medications", knot: "Medications_Convo", unlockVar: "medications_chart_question" },
 ];
 
 /** Interview hub choices ("Ask about his diet") name the topic that follows ("Diet"). */

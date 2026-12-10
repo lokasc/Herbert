@@ -1,8 +1,9 @@
 "use client";
 
 import { useGame } from "./GameContext";
-import { NavButton, TopicButton } from "./Buttons";
+import { Option } from "./Buttons";
 import { ChoiceList, choiceKind } from "./DialogueCard";
+import { useDelayedPress } from "@/hooks/useDelayedPress";
 import { ScrollArea } from "./ScrollArea";
 import { CHART_ROW_KNOT } from "@/lib/game/content";
 
@@ -40,19 +41,19 @@ export function ChartSheet() {
                     className={`chart__row ${seen ? "is-seen" : ""}`}
                     style={{ animationDelay: `${i * 50}ms` }}
                   >
-                    <TopicButton seen={!!seen} onClick={() => engine.choose(c.index)}>
+                    <ChartRow seen={!!seen} onClick={() => engine.choose(c.index)}>
                       {c.text}
-                    </TopicButton>
+                    </ChartRow>
                   </li>
                 );
               })}
             </ul>
             <ul className="choices choices--footer">
               {leave.map((c) => (
-                <li key={c.index} className={`choices__item choices__item--${choiceKind(c)}`}>
-                  <NavButton dir={choiceKind(c) === "back" ? "back" : "forward"} onClick={() => engine.choose(c.index)}>
+                <li key={c.index} className="choices__item">
+                  <Option back={choiceKind(c) === "back"} onClick={() => engine.choose(c.index)}>
                     {c.text}
-                  </NavButton>
+                  </Option>
                 </li>
               ))}
             </ul>
@@ -79,5 +80,23 @@ export function ChartSheet() {
         )}
       </ScrollArea>
     </section>
+  );
+}
+
+/** One line of the chart: ticked once read, with a highlighter sweep on hover. */
+function ChartRow({ children, onClick, seen }: { children: React.ReactNode; onClick: () => void; seen: boolean }) {
+  const { pressed, press } = useDelayedPress(onClick);
+  return (
+    <button type="button" className={`chart__btn ${pressed ? "is-pressed" : ""}`} onClick={press}>
+      <span className="chart__tick" aria-label={seen ? "read" : undefined}>
+        {seen ? "✓" : ""}
+      </span>
+      <span className="chart__label">
+        <span>{children}</span>
+      </span>
+      <span className="chart__chev" aria-hidden>
+        ›
+      </span>
+    </button>
   );
 }

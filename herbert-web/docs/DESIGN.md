@@ -13,76 +13,48 @@ project is left as it is.
 
 | Screen | Unity equivalent | Web |
 |---|---|---|
-| **Intro** | `Patient_Introduction` (never shown in Unity — the scene starts in "base") | Plays first, in the room, in the same layout as the interview (you in the folder, Herbert in his bubble) with a how-to note. *Begin examination* moves on to the bedside menu (`snapshot.intro`) |
+| **Intro** | `Patient_Introduction` (never shown in Unity — the scene starts in "base") | Plays first, in the room, laid out like the interview. *Begin examination* moves on to the bedside menu (`snapshot.intro`) |
 | **Bedside ("base")** | Patient + bottom bar | Patient on the bed, tags: **Patient interview**, **Chart**, **Physical exam ›** (asks the nurse to confirm — see §4) |
-| **Patient interview** | `Ask_Patient_Questions` + Herbert dialogue + choice buttons | The *Herbert* folder card, with Herbert zoomed in (1.5×) like the Unity scene. A scrolling **message log** per topic (see "Interview card" below) |
+| **Patient interview** | `Ask_Patient_Questions` + Herbert dialogue + choice buttons | A dating-sim style conversation over the scene (see "Conversation") |
 | **Patient chart** | `Look_at_Chart` + each chart node | Clipboard. Rows are a vertical list; opening one writes its text on the sheet |
-| **Nurse feedback** | `Nurse_Feedback` + NurseButton | Framed portrait + speech bubble over everything, tap to dismiss |
+| **Nurse feedback** | `Nurse_Feedback` + NurseButton | A direct message (round avatar, chat bubble) over everything, tap to go on |
 | **Physical exam** | free camera + `SymptomHitbox` colliders | Pan/zoom canvas; invisible hotspots over body parts |
-| **Quiz + results** | `McqDebrief` / `ScoringScreen` stubs | Quiz in the interview folder (answers are reply buttons), then score breakdown (see §4b) |
+| **Quiz + results** | `McqDebrief` / `ScoringScreen` stubs | Quiz on the chart sheet, then score breakdown (see §4b) |
 
-### Interaction language
-* **Hover** — tags and the chart icon grow and tilt slightly; replies and topic
-  tags switch to their hover art (`Buttons.tsx`).
-* **Select** — the pressed art shows for ~300 ms (`useDelayedPress`), *then*
-  the choice fires, so the selection is visible.
-* Choice flavours (derived from the ink text/tags, see `choiceKind`):
-  normal `›`, **Continue** (handwritten, painted right arrow), **Return …**
-  (muted, painted left arrow), `#checkchartagain` (italic, `☰`). Only the
-  button itself is clickable; tapping elsewhere on the card does nothing.
+### Conversation (`DialogueCard`)
+One message at a time, always starting at the same height (48% down), with the
+options under it, so nothing above moves when they appear.
 
-### Interview card (message log)
-New UI from the art folder in Drive (numbers are the file names there):
-* **Topics** on the question hub ("Ask about his diet") are tan tags
-  (14_Topic_Button) and turn into the red **selected-topic tag** (16) that
-  heads the card while that topic is discussed.
-* Herbert's lines sit in the **speech bubble** (6), the player's lines on the
-  right in the pressed reply colour, narration in italics in the middle.
-* The player's options are **reply buttons** (17, default / hover / pressed);
-  actions that aren't spoken (unquoted in the ink) are in italics. The picked
-  reply is added to the log, because the ink's bracketed choices never print it.
-* The log scrolls with the painted **scrollbar** and **up/down arrows** (15,
-  18), stays pinned to the newest line unless the player scrolls up, and starts
-  over at the hub or when the card closes (`engine.transcript` / `topic`).
-* Tap the newest line to finish typing or show the next one.
+| Speaker | Look |
+|---|---|
+| Herbert | A paper box with his name inside it |
+| You | No box: the name and line over a darkened lower part of the scene |
+| Thoughts / narrator | No box, no name, *italic* |
+| The nurse | A direct message; the conversation hides behind it |
 
-### Speakers (who says what, and how it looks)
+* **Tap anywhere** (or Space / Enter) to finish a line or go on. Every message,
+  Herbert's and the nurse's alike, carries the same "Tap to continue" cue
+  (`TapCue`). A lone `[Continue]` in the ink is that tap, never a button. The
+  nurse can't be dismissed for the first 450 ms, so fast tapping doesn't skip her.
+* **Options** are full-width paper strips, one to a line. All text in the game
+  is left-aligned.
+* On the interview hub the block starts higher as topics unlock (never above
+  37% down), so they fit without scrolling. The four symptom topics are
+  always there (ticked and not pressable once asked); the chart-linked ones
+  join when their chart row is read, with a note that more are coming.
+* **Chart:** all of its text is written on the sheet, including the way back.
 
-One system for the whole game; the names come from the ink's `HERBERT:` /
-`PLAYER:` / `NURSE:` prefixes (every spoken line already has one) and from the
-picked reply.
+### Notifications
+Top left: an icon and one line, no box, gone after 4.5 s (`Notices`). A chart
+row that opens a topic says "New topic unlocked: …" (the engine watches the
+`*_chart_question` variables); the ink's own "you reviewed / you can now ask"
+lines are dropped. Other `#system_message` lines (something found out) show as
+written. `public/assets/ui/notice-icon.svg` is a placeholder for the team's art.
 
-| Speaker | Name | Look | Where |
-|---|---|---|---|
-| Herbert | "Herbert" (plum) | Speech bubble (6) | **Top** of the room, above his head |
-| The player | "You" (green) | Reply colour (17), right-aligned | **Bottom**, in the paper folder, above the choices |
-| The nurse | "Nurse" (blue) | Framed portrait (11) + speech bubble (6) | Over everything, modal, tap to dismiss |
-| Narrator | none (it is the game talking) | Plain italic on the paper | Top of the folder (a prompt, a stage direction) |
-
-**The rule: you talk at the bottom, everybody else at the top.** You ask in
-the folder and he answers in his bubble; his bubble clears when you speak and
-fills when he answers; your line stays in the folder while he answers, so both
-halves of the exchange are always on screen. Names are hand-written, the same
-size as buttons, and sentence case.
-
-### Type scale (`--t-*` in `globals.css`)
-
-Everything is **sentence case: no all-caps, no tracking, no monospace.** Two
-families, two jobs: the serif is for what is *said or read*; the handwriting
-(Caveat) is for what you *press* or what *titles* something. Sizes are
-container units on the 9:16 stage, and **only these exist**:
-
-| Token | Size | Family | For |
-|---|---|---|---|
-| `--t-display` | 9cqw | hand | Screen titles (Patient Chart, Results, Quiz time) |
-| `--t-title` | 6.6cqw | hand | The selected topic header |
-| `--t-action` | 5.6cqw | hand | Every button, tag, arrow, speaker name, hotspot label |
-| `--t-lead` | 5.6cqw | serif | The one fact to read: a score, a chart value |
-| `--t-body` | 4.8cqw | serif | All spoken or read text: bubbles, replies, chart, quiz, nurse |
-| `--t-small` | 4cqw | serif | The previous line, notes, hints, the results list |
-| `--t-caption` | 3.4cqw | serif | The smallest anything gets (counters, chart keys, "tap to continue") |
-
-A new element picks a token; it does not invent a size.
+### Type
+One typeface (Source Serif 4) for everything, sentence case, italic for
+thoughts and asides. Sizes are the `--t-*` tokens in `globals.css`; a new
+element picks a token rather than inventing a size.
 
 ### Nudges (no counters)
 The player is never shown how many topics or findings are left. Instead, when
@@ -129,7 +101,7 @@ lib/game/engine.ts   GameEngine = the "Ink wrapper"        ▼
 
 | mode | shown | set by |
 |---|---|---|
-| `interview` | folder card (also intro + exam dialogue) | default, `switchState("interview")` |
+| `interview` | conversation (also intro + exam dialogue) | default, `switchState("interview")` |
 | `chart` | clipboard | `switchState("chart")` |
 | `base` | bottom bar | `switchState("base")` |
 | `explore` | exam HUD + hotspots, pan/zoom | `switchState("explore")` (web-added, see §3) |
@@ -154,8 +126,7 @@ public/assets/       optimized copies of the Unity art (webp) + music
 ## 3. Ink conventions the web relies on
 
 Tags (from the header of `ChartAndInterview.ink`): `#nursenotification`,
-`#system_message` (in-game notifications such as "You can now review …": the
-engine drops them, nothing is shown), `#empathyscore` (debug line, hidden),
+`#system_message` (notifications, see "Notifications"), `#empathyscore` (debug line, hidden),
 `#angry` / `#happy` (Herbert reaction), `#repeat_question` (annoyed styling),
 `#checkchartagain` (chart shortcut choice style).
 
@@ -275,66 +246,13 @@ each with "x of y unlocked". Tapping any question opens a review: the options
 with the correct one marked, and the player's own pick if it was wrong (or
 "Never unlocked"), and *Back to results*.
 
-### Interview layout (`DialogueCard`)
-
-* **Top:** Herbert's current line in his speech bubble (the world is shifted a
-  little so his head clears it). It types out; tap it to finish or go on. It
-  shows only while his line is newer than yours.
-* **Bottom, the folder** (the paper style of the old UI, now the one place for
-  "your side"), top to bottom: the red topic header while inside a topic → the
-  narrator's prompt ("Would you like to ask Herbert a question?") → **what you
-  last said** (reply art; it types when it is an ink `PLAYER:` line, and is
-  static while he answers) → the how-to note in the intro → the choices (topics,
-  replies, Continue/Return arrows). It appears when there is something for it
-  and **is always the same height** (`--folder-h`, 62% of the screen; the
-  content scrolls inside, pinned to the newest line). In a conversation the
-  latest line and Continue sit at the bottom so they don't move while you click
-  through; the topic hub starts at the top. The chart is likewise a fixed
-  `--chart-h`, and Herbert stays put (one world transform) across interview,
-  chart and quiz, so screens swap without anything jumping.
-* **Choices ease in** (`Reveal`): the space opens over 0.4 s so what is already
-  in the folder slides rather than jumps, then the choices fade up one after
-  another (about 0.12 s later, 55 ms apart). Reduced-motion turns it off.
-* **Tap anywhere** (or Space / Enter) to finish the line being typed or go on;
-  the choices only fire from their own buttons (`.tapzone` under the bubble and
-  the folder).
-* **Topics are always listed.** The ink makes each topic a once-only choice, so
-  they used to vanish until the hub was empty. Now the four symptom topics
-  (`INTERVIEW_TOPICS` in `content.ts`) are always on the hub, ticked and not
-  pressable once asked; the five chart-linked ones join when their chart row is
-  read, with a note ("More topics open up as you read the chart"). The chart
-  rows were already always listed (ticked once read).
-* The thread comes from the engine's `transcript` (reset at each hub) plus the
-  lines of the current beat.
-
-**Tutorial.** The intro is the same layout, in the room (it used to be a log
-on the full-screen chart): you speak first in the folder, Herbert answers at
-the top, and a how-to note walks the first taps: "Tap the message to show all of
-it" → "Tap Herbert's message to go on" → "Tap a reply to say it" / "Tap a
-topic…" / "Tap the arrow to go on". In the room, until the first topic has been
-asked, a note says what Patient interview and Chart are for. (The exam has its
-own hint panel.)
-
-### UI roles (one look per job)
-
-Art is from the Drive UI folder; the components live in `components/Buttons.tsx`.
-
-| Role | Look | Used for |
-|---|---|---|
-| Pick a topic / thing to look at | Tan tag (14), turns red (16) when pressed; **one per line, never wrapped** | Interview hub topics, chart rows (✓ once seen), zoom −/%/+ |
-| Say something | Green reply (17), right-aligned | The player's spoken lines (quoted in the ink), the quiz answers, the nurse's "Yes" |
-| Go on / back / do something | Handwriting + painted arrow (18) | Continue, Return…, "Review the chart…", Begin examination, Start the quiz, Start over, Not yet |
-| Switch room | Scene tag / chart clipboard (9) | Physical exam, Patient interview, Finish exam, Chart |
-| Say-aloud text | Speech bubble (6) for Herbert **and the nurse**, reply-pressed for the player | Herbert's bubble, the nurse's cards |
-| Info panel | Notification (10) | The exam HUD hint, how-to notes |
-| Paper | Folder (13) for the interview and quiz, chart sheet (8) for the chart | Cards |
-
-How a choice is classified is `choiceKind` in `DialogueCard.tsx` (topic / reply /
-action / chart / continue / back). The highlighter, the hand-drawn outline
-buttons and the plain CSS boxes are gone. Results rows reuse the chart's list
-look (mark, text, chevron); the quiz review draws the options as static replies
-(correct = hover art, the player's wrong pick = pressed art, tinted red).
-Missing art (ask the team): a nurse-specific bubble, zoom icons, exam HUD panel.
+### Art
+In use from the Drive UI folder: tags and chart clipboard (9), chart sheet (8),
+topic tags (14/16, now only the zoom controls), notification panel (10),
+scrollbar (15/18). The speech bubble (6) is a thought bubble, and the folder
+(13), reply buttons (17) and nurse frame (11) don't fit this layout, so boxes
+and options are drawn in CSS (`--line`, `--wobble`) until the team's art
+arrives: Herbert's box, the options, the nurse's message, the notice icon.
 
 ### Timers
 
@@ -364,20 +282,18 @@ the lines or the ranges freely.
 
 ## 5. Art status / known gaps
 
-* Unity's Herbert is a rigged 2D-animation skeleton. `scripts/herbert-rig/export.py`
-  reads `Assets/Scenes/Herbert.prefab`, composes every sprite's world transform
-  from the bone hierarchy (rest pose) and flattens the **body** (torso, legs,
-  arms, scaly plaques, neck sprite) into `public/assets/herbert/body.webp`.
-  The **head and face parts stay separate** so CSS can blink, flap the mouth and
-  react to `#angry`/`#happy`; their placement is generated into
-  `lib/game/rig.generated.ts`. Re-run it (`python3 -I herbert-web/scripts/herbert-rig/export.py`,
-  needs Pillow + numpy) if the prefab or art changes. This reproduces the rest
-  pose only — Unity's breathing animation is approximated with a CSS scale.
-* Herbert's far leg (viewer's right) is posed in `export.py` (`POSE`): in the
-  prefab it is crossed behind the near knee and its thigh's flat cut shows, so
-  the shin and foot are moved/rotated to hang down from it. The figure box (and
-  so every hotspot) is unchanged. He is seated on the bed in front of the
-  pillow: `.room` is scaled to 125% and anchored low, `.patient` sits a bit lower.
+* Unity's Herbert is a rigged 2D-animation skeleton with bone-deformed
+  sprites. The web **body** (torso, legs, arms, scaly plaques, neck) is Unity's
+  own render of it, at the first frame of the idle animation:
+  `scripts/herbert-rig/render_unity.py` copies the project, draws it headless
+  and writes `public/assets/herbert/body.webp`. The **head and face parts stay
+  separate** so CSS can blink, flap the mouth and react to `#angry`/`#happy`;
+  `scripts/herbert-rig/export.py` writes their placement (and the canvas
+  bounds) to `lib/game/rig.generated.ts`. After a prefab or art change run
+  `export.py`, then `render_unity.py` (both need Pillow + numpy). Unity's
+  breathing animation is approximated with a CSS scale.
+* He is seated on the bed in front of the pillow: `.room` is scaled to 125% and
+  anchored low, `.patient` sits a bit lower.
 * Hotspots are % of that figure box; the export prints reference points.
 * Eye sprites: only `eye1` (open), `eye3` (narrowed, used for angry) and
   `eye4` (blink) are used; `eye2` is unused.
