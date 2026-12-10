@@ -1,0 +1,62 @@
+herbert-web/app/ui.css
+  s_dcf363ce9ec599::t_fea2ededfdd00c 3-4,18-21,27-28,32-33,56,66,81,95,108-124,131-137,150,174,180,197,201,233,241,245,254,260,264,287
+  s_dcf363ce9ec599::t_cd17e80f7913e0 1-2,5-17,22-26,29-30,34-55,57-65,67-80,82-94,96-107,125-130,138-149,151-173,175-179,181-196,198-200,202-232,234-240,242-244,246-253,255-259,261-263,265-270,275-286,288-314
+  s_dcf363ce9ec599::t_09f6c1c53e8177 31
+  s_dcf363ce9ec599::t_19f4059dcb194f 271-274
+herbert-web/components/Overlays.tsx
+  s_dcf363ce9ec599::t_cfb3f39a94f647 257-258,317,321-326,349
+  s_dcf363ce9ec599::t_723599860ebbda 8,256,259,297-298,300-301,304-309,311,313-316,318,320,327-336,338-343,345,348,350-380,384-387
+  s_dcf363ce9ec599::t_fea2ededfdd00c 23,124-136
+  s_dcf363ce9ec599::t_19f4059dcb194f 280,282-284,381-383
+  s_dcf363ce9ec599::t_09f6c1c53e8177 302,346-347
+  s_dcf363ce9ec599::t_cd17e80f7913e0 5,11,182,193,196,207,209-211,213-225,228,274-275,299,319,337,344
+  s_dcf363ce9ec599::t_f16a5b77f5fbca 234-244,249
+herbert-web/components/ChartSheet.tsx
+  s_dcf363ce9ec599::t_723599860ebbda 44-48,50,90-112,117-126,128-129
+  s_dcf363ce9ec599::t_cd17e80f7913e0 26,31,76
+herbert-web/components/Buttons.tsx
+  s_dcf363ce9ec599::t_cd17e80f7913e0 8
+  s_dcf363ce9ec599::t_19f4059dcb194f 12-14,20,25,31
+  s_dcf363ce9ec599::t_444ae9e190a1fe 7,23,27,39-54,56,58-62
+herbert-web/components/DialogueCard.tsx
+  s_dcf363ce9ec599::t_444ae9e190a1fe 5,35,56,63,67,69
+herbert-web/lib/game/engine.ts
+  s_dcf363ce9ec599::t_cd17e80f7913e0 587
+herbert-web/docs/DESIGN.md
+  s_dcf363ce9ec599::t_5de5609b803afb 30-31,33,60-61,65-67,74
+  s_dcf363ce9ec599::t_09f6c1c53e8177 62-63
+  s_dcf363ce9ec599::t_f16a5b77f5fbca 274-275
+  s_dcf363ce9ec599::t_19f4059dcb194f 47-49,234
+  s_dcf363ce9ec599::t_d51bee06e9f261 41-44,267-269
+  s_dcf363ce9ec599::t_cfb3f39a94f647 272
+  s_dcf363ce9ec599::t_bb836578cc4b59 68-73,75-84,218-220,235-236,279-280
+  s_dcf363ce9ec599::t_05b1001448e6c6 273
+herbert-web/app/globals.css
+  s_dcf363ce9ec599::t_723599860ebbda 52,248,251,420,433,456,464-465,486,495,508-509,511,515,518-519,521,524,528,530-533
+  s_dcf363ce9ec599::t_cfb3f39a94f647 505,527
+  s_dcf363ce9ec599::t_09f6c1c53e8177 487,491-492,496-498,514
+  s_dcf363ce9ec599::t_fea2ededfdd00c 193,354-357,453,477,481,520,564-565,568-570,575,579-585,589-590,595-596,606,717,823,829,834,900,926,935
+  s_dcf363ce9ec599::t_f16a5b77f5fbca 541-550
+  s_dcf363ce9ec599::t_a7477cd845695d 245-247,249,252,255-256
+  s_dcf363ce9ec599::t_1310ba10f42df1 633-640
+  s_dcf363ce9ec599::t_19f4059dcb194f 455
+  s_dcf363ce9ec599::t_cd17e80f7913e0 2,183,616,914-915,920,922-925,927,931-934,951,954
+  s_dcf363ce9ec599::t_5de5609b803afb 654,674
+  s_dcf363ce9ec599::t_05b1001448e6c6 536-539
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1b3ae8d87e976795c8aead37a2b459214a63c159",
+  "prompts": {},
+  "sessions": {
+    "s_dcf363ce9ec599": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee4549e0-599c-4e70-ac48-b4985c076584",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "esromerog <esromerog@gmail.com>"
+    }
+  }
+}
