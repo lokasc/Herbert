@@ -1,0 +1,38 @@
+herbert-web/components/DialogueCard.tsx
+  s_556d3bf01b9c87::t_e11c76393e50b4 170-172,174-180
+herbert-web/app/ui.css
+  s_556d3bf01b9c87::t_d896389674b23b 4,19-21,265
+  s_556d3bf01b9c87::t_e11c76393e50b4 18,25-26
+herbert-web/components/Game.tsx
+  s_556d3bf01b9c87::t_d896389674b23b 97-101
+herbert-web/components/Patient.tsx
+  s_556d3bf01b9c87::t_e11c76393e50b4 90-91,98,101,114
+herbert-web/app/globals.css
+  s_556d3bf01b9c87::t_d896389674b23b 52-53,69-73,696-698
+  s_556d3bf01b9c87::t_e11c76393e50b4 109,112-115,187,357-358,360-367,499-549,559-619,621-628,644-649,651-657,659-660,662-663,666-667,671-673,699
+herbert-web/components/Buttons.tsx
+  s_556d3bf01b9c87::t_e11c76393e50b4 6,9,67-73
+  s_556d3bf01b9c87::t_6590f2ce7c2532 74-76
+herbert-web/app/layout.tsx
+  s_556d3bf01b9c87::t_e11c76393e50b4 2,12-18,33
+herbert-web/components/ChartSheet.tsx
+  s_556d3bf01b9c87::t_e11c76393e50b4 90-91,98,102-104,111-113
+herbert-web/components/Overlays.tsx
+  s_556d3bf01b9c87::t_e11c76393e50b4 5,252,268-271,276-278,281,289-290,300,302-303,311,313-315,317-319,325-327,329,333,342,349-357,361,364-366,371
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f7a58141c9debaa91b67962135eb352f5cf41aab",
+  "prompts": {},
+  "sessions": {
+    "s_556d3bf01b9c87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "16dbf1c3-ed5d-4d27-8f49-06192a55e6e4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "esromerog <esromerog@gmail.com>"
+    }
+  }
+}
