@@ -117,7 +117,6 @@ export function DialogueCard() {
   const showChoices = isLast && done && hasOptions && !snap.nurse;
   const canGo = !done || !isLast || onlyContinue;
   const onHub = snap.choices.some((c) => choiceKind(c) === "topic");
-  const disabledTopics = INTERVIEW_TOPICS.filter((t) => snap.asked[t.knot]).length;
 
   useEffect(() => {
     setSpeaking(line?.speaker === "herbert" && !done && !snap.nurse);
@@ -150,8 +149,6 @@ export function DialogueCard() {
       )}
       <section
         className={`dialogue ${canGo ? "dialogue--tappable" : ""} ${onHub ? "dialogue--hub" : ""}`}
-        // the hub starts higher the more topics there are, so they fit
-        style={onHub ? ({ "--rows": snap.choices.length + disabledTopics } as React.CSSProperties) : undefined}
         onClick={(ev) => {
           if (canGo && !(ev.target as HTMLElement).closest("button")) onTap();
         }}
@@ -170,10 +167,17 @@ export function DialogueCard() {
             {!(isLast && hasOptions) && <TapCue show={done && canGo} />}
           </div>
         )}
-        {showChoices && (
-          <ScrollArea key={snap.beatId}>
+        {onHub ? (
+          // remounted when it appears, so the options still pop in
+          <div key={`${snap.beatId}-${showChoices}`} className={`dialogue__hub ${showChoices ? "" : "is-waiting"}`}>
             <ChoiceList />
-          </ScrollArea>
+          </div>
+        ) : (
+          showChoices && (
+            <ScrollArea key={snap.beatId}>
+              <ChoiceList />
+            </ScrollArea>
+          )
         )}
       </section>
     </>

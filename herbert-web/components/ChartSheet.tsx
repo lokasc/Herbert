@@ -87,45 +87,30 @@ export function ChartSheet() {
   );
 }
 
-/**
- * One line written on the sheet (chart and quiz): a mark column, the words with
- * a highlighter sweep on hover, and a chevron when it opens something. Without
- * `onClick` it is plain, finished text.
- */
-export function SheetRow({
+/** One line written on the sheet: a mark column, the words with a highlighter sweep on hover, and a chevron. */
+function SheetRow({
   children,
   onClick,
   mark = "",
   markLabel,
-  chevron = true,
 }: {
   children: React.ReactNode;
-  onClick?: () => void;
+  onClick: () => void;
   mark?: React.ReactNode;
   markLabel?: string;
-  chevron?: boolean;
 }) {
-  const { pressed, press } = useDelayedPress(onClick ?? (() => {}));
-  const inner = (
-    <>
+  const { pressed, press } = useDelayedPress(onClick);
+  return (
+    <button type="button" className={`chart__btn ${pressed ? "is-pressed" : ""}`} onClick={press}>
       <span className="chart__tick" role={markLabel ? "img" : undefined} aria-label={markLabel}>
         {mark}
       </span>
       <span className="chart__label">
         <span>{children}</span>
       </span>
-      {onClick && chevron && (
-        <span className="chart__chev" aria-hidden>
-          ›
-        </span>
-      )}
-    </>
-  );
-  return onClick ? (
-    <button type="button" className={`chart__btn ${pressed ? "is-pressed" : ""}`} onClick={press}>
-      {inner}
+      <span className="chart__chev" aria-hidden>
+        ›
+      </span>
     </button>
-  ) : (
-    <div className="chart__btn">{inner}</div>
   );
 }

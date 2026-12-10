@@ -94,9 +94,11 @@ function GameView({ engine }: { engine: GameEngine }) {
           data-nurse={snap.nurse || snap.confirm ? "1" : "0"}
           data-dragging={dragging ? "1" : "0"}
         >
-          <div className="world" style={worldStyle}>
-            <div className="room" />
-            <Patient />
+          <div className="scene">
+            <div className="world" style={worldStyle}>
+              <div className="room" />
+              <Patient />
+            </div>
           </div>
           <div className="stage__vignette" />
 

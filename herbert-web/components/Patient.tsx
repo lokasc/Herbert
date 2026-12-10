@@ -87,18 +87,18 @@ export function Patient() {
 
         {exploring &&
           HOTSPOTS.map((h, i) => {
-            const found = snap.visited[h.knot];
+            // Already examined: gone (the panel keeps the count).
+            if (snap.visited[h.knot]) return null;
             // Only the first hotspot of a knot carries the label (and is announced).
             const primary = HOTSPOTS.findIndex((o) => o.knot === h.knot) === i;
             return (
               <button
                 key={h.id}
                 type="button"
-                aria-label={primary ? `${h.label}${found ? " (examined)" : ""}` : undefined}
+                aria-label={primary ? h.label : undefined}
                 aria-hidden={primary ? undefined : true}
                 tabIndex={primary ? undefined : -1}
-                aria-disabled={found || undefined}
-                className={`hotspot ${found ? "is-found" : ""} ${hotKnot === h.knot ? "is-hot" : ""}`}
+                className={`hotspot ${hotKnot === h.knot ? "is-hot" : ""}`}
                 onPointerEnter={() => setHotKnot(h.knot)}
                 onPointerLeave={() => setHotKnot((k) => (k === h.knot ? null : k))}
                 onFocus={() => setHotKnot(h.knot)}
@@ -111,12 +111,7 @@ export function Patient() {
                 }}
                 onClick={() => engine.examine(h.knot)}
               >
-                {primary && (
-                  <span className="hotspot__label">
-                    {found ? "\u2713 " : ""}
-                    {h.label}
-                  </span>
-                )}
+                {primary && <span className="hotspot__label">{h.label}</span>}
               </button>
             );
           })}

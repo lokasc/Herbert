@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "./GameContext";
-import { Option } from "./Buttons";
-import { ScrollArea } from "./ScrollArea";
+import { Marker, Option } from "./Buttons";
 import { Coach, TapCue } from "./DialogueCard";
-import { SheetRow } from "./ChartSheet";
 import { QUIZ_TIME_LIMIT_MS } from "@/lib/game/clock";
 import { empathyLine } from "@/lib/game/empathy";
 import { EXAM_FINDINGS, nurseMood } from "@/lib/game/content";
@@ -231,8 +229,6 @@ export function ExamHud({
   );
 }
 
-const OUTCOME_MARK = { correct: "✓", wrong: "✗", open: "·", timeout: "⏱" } as const;
-
 /** Drawn, not "🔒": phones render the character as a colour emoji. */
 function LockIcon() {
   return (
@@ -253,7 +249,7 @@ const OUTCOME_LABEL = {
 
 /**
  * Shown when the exam ink reaches END: the quiz, one question at a time, then
- * the results, all written on the chart sheet in the chart's own format. From
+ * the results, on the folder with highlighter-pen answers. From
  * the results, a question they unlocked opens their own answer (the right one
  * is never shown); a locked one shows only the question and doesn't open.
  * Questions and scoring live in lib/game/mcq.ts.
@@ -269,22 +265,20 @@ export function Debrief() {
   // Before the first question: say what is coming. The countdown starts on "Start".
   if (!snap.quizStarted) {
     return (
-      <section className="card card--chart card--debrief">
-        <ScrollArea key="notice">
-          <h2 className="ui-title">Quiz time</h2>
-          <p className="ui-body">
+      <section className="card card--folder card--debrief">
+        <div className="card__scroll" key="notice">
+          <h2 className="debrief__title">Quiz time</h2>
+          <p className="debrief__body">
             Now a few questions about what you found. You have <strong>{QUIZ_TIME_LIMIT_MS / 60000} minutes</strong> to
             answer them. A countdown will run in the corner, and any question you haven’t answered when it ends
             counts as missed.
           </p>
-          <ul className="choices choices--footer">
-            <li className="choices__item">
-              <Option forward onClick={() => engine.startQuiz()}>
-                Start the quiz
-              </Option>
+          <ul className="choices">
+            <li className="choices__item choices__item--option">
+              <Marker onClick={() => engine.startQuiz()}>Start the quiz</Marker>
             </li>
           </ul>
-        </ScrollArea>
+        </div>
       </section>
     );
   }
@@ -292,8 +286,8 @@ export function Debrief() {
   return (
     <>
       {q && <QuizClock />}
-      <section className="card card--chart card--debrief">
-        <ScrollArea key={q?.id ?? (review ? `review-${review.question.id}` : "results")}>
+      <section className="card card--folder card--debrief">
+        <div className="card__scroll" key={q?.id ?? (review ? `review-${review.question.id}` : "results")}>
           {q ? (
             <>
               <h2 className="ui-title">
@@ -303,12 +297,10 @@ export function Debrief() {
                 You unlocked {quiz.unlockedCount} of {quiz.total} questions
               </p>
               <p className="quiz__prompt">{q.prompt}</p>
-              <ul className="chart__rows">
+              <ul className="choices">
                 {q.options.map((text, i) => (
-                  <li key={`${q.id}-${i}`} className="chart__row">
-                    <SheetRow mark="○" chevron={false} onClick={() => engine.answerQuestion(q.id, i)}>
-                      {text}
-                    </SheetRow>
+                  <li key={`${q.id}-${i}`} className="choices__item choices__item--option">
+                    <Marker onClick={() => engine.answerQuestion(q.id, i)}>{text}</Marker>
                   </li>
                 ))}
               </ul>
@@ -316,37 +308,29 @@ export function Debrief() {
           ) : review ? (
             // Their own answer only: the right one is never shown.
             <>
-              <h2 className="ui-title">{OUTCOME_LABEL[review.outcome]}</h2>
+              <h2 className="debrief__title">{OUTCOME_LABEL[review.outcome]}</h2>
               <p className="quiz__prompt">{review.question.prompt}</p>
-              <p className="chart__kv">
-                <span className="chart__key">Your answer</span>
-                <span className="ui-body">
-                  {review.given === undefined ? "You didn’t answer this one." : review.question.options[review.given]}
-                </span>
+              <p className="quiz__progress">Your answer</p>
+              <p className="debrief__body">
+                {review.given === undefined ? "You didn’t answer this one." : review.question.options[review.given]}
               </p>
-              <ul className="choices choices--footer">
-                <li className="choices__item">
-                  <Option back onClick={() => setReviewId(null)}>
-                    Back to results
-                  </Option>
+              <ul className="choices">
+                <li className="choices__item choices__item--back">
+                  <Marker onClick={() => setReviewId(null)}>Back to results</Marker>
                 </li>
               </ul>
             </>
           ) : (
             <>
-              <h2 className="ui-title">Results</h2>
-              <p className="chart__kv">
-                <span className="chart__key">Score</span>
-                <span className="chart__val">{quiz.score} / 100</span>
+              <h2 className="debrief__title">Results</h2>
+              <p className="debrief__score">
+                Score <strong>{quiz.score}</strong> / 100
               </p>
-              <p className="chart__kv">
-                <span className="chart__key">Empathy</span>
-                <span className="ui-body">{empathyLine(snap.empathy)}</span>
-              </p>
+              <p className="debrief__body">{empathyLine(snap.empathy)}</p>
               <p className="quiz__count">
                 You unlocked {quiz.unlockedCount} of {quiz.total} questions and got {quiz.earned} right
               </p>
-              <p className="ui-note">Tap a question you unlocked to see your answer.</p>
+              <p className="quiz__progress">Tap a question you unlocked to see your answer.</p>
               {quiz.sections.map((sec) => (
                 <div key={sec.section} className="quiz__section">
                   <h3 className="quiz__sectionname">
@@ -355,37 +339,36 @@ export function Debrief() {
                       {sec.unlocked} of {sec.total} unlocked
                     </span>
                   </h3>
-                  <ul className="chart__rows">
+                  <ol className="quiz__results">
                     {quiz.rows
                       .filter((r) => r.question.section === sec.section)
                       .map(({ question, outcome }) => {
                         const locked = outcome === "locked";
                         // A locked question is shown, but its answers stay hidden.
                         return (
-                          <li key={question.id} className={`chart__row is-${outcome}`}>
-                            <SheetRow
-                              mark={locked ? <LockIcon /> : OUTCOME_MARK[outcome]}
-                              onClick={locked ? undefined : () => setReviewId(question.id)}
-                            >
-                              {question.prompt}
-                              <small>{OUTCOME_LABEL[outcome]}</small>
-                            </SheetRow>
+                          <li key={question.id} value={quiz.rows.findIndex((r) => r.question === question) + 1} className={`is-${outcome}`}>
+                            {locked ? (
+                              question.prompt
+                            ) : (
+                              <Marker onClick={() => setReviewId(question.id)}>{question.prompt}</Marker>
+                            )}
+                            <small>
+                              {locked && <LockIcon />} {OUTCOME_LABEL[outcome]}
+                            </small>
                           </li>
                         );
                       })}
-                  </ul>
+                  </ol>
                 </div>
               ))}
-              <ul className="choices choices--footer">
-                <li className="choices__item">
-                  <Option back onClick={() => engine.reset()}>
-                    Restart game
-                  </Option>
+              <ul className="choices">
+                <li className="choices__item choices__item--back">
+                  <Marker onClick={() => engine.reset()}>Restart game</Marker>
                 </li>
               </ul>
             </>
           )}
-        </ScrollArea>
+        </div>
       </section>
     </>
   );

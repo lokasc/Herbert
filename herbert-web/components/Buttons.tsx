@@ -3,9 +3,10 @@
 import { useDelayedPress } from "@/hooks/useDelayedPress";
 
 /*
- * Two buttons, both with a short "pressed" beat before firing so the pick reads:
+ * Three buttons, all with a short "pressed" beat before firing so the pick reads:
  *   Option       something the player says or does
  *   TopicButton  tan tag (14 -> 16): an interview topic
+ *   Marker       highlighter-pen text: the quiz
  */
 
 /**
@@ -60,6 +61,16 @@ export function TopicButton({
           ✓
         </span>
       )}
+    </button>
+  );
+}
+
+/** Plain words that a highlighter stroke sweeps behind on hover, and deepens on press. */
+export function Marker({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+  const { pressed, press } = useDelayedPress(onClick);
+  return (
+    <button type="button" className={`marker ${pressed ? "is-pressed" : ""}`} onClick={press}>
+      <span className="marker__text">{children}</span>
     </button>
   );
 }

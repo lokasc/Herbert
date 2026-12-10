@@ -1,7 +1,7 @@
 /*
  * The style sheet: boxes, buttons, options and text. One outline, one shadow,
  * one typeface, one reading size. Colour says what a box is: cream is Herbert
- * (and notes), sage is you, tan is something to tap. Screen layout stays in
+ * (and notes), the patient chart's paper is you (what you say and can pick). Screen layout stays in
  * globals.css; if something looks like a box or a button, style it here.
  */
 
@@ -15,20 +15,21 @@
   --nurse: #3b5c78;
   --line: #6b5540; /* the hand-drawn edge of boxes and options */
   --wobble: 4cqw 3cqw 4.4cqw 3.2cqw / 3.4cqw 4.4cqw 3cqw 4cqw;
-  --you-paper: #dcead4; /* what you say */
-  --tap: #ecd2a8; /* anything you can pick: the tan of the tags */
-  --tap-hover: #e4c391;
-  --tap-pressed: #d9b178;
+  --you-paper: #e3ddd0; /* what you say: the patient chart's paper */
+  --tap: #e3ddd0; /* anything you can pick: the chart's paper too */
+  --tap-hover: #d8d1c0;
+  --tap-pressed: #ccc4b0;
   --edge: 0.4cqw solid var(--line); /* the one outline */
   --shadow: 0 0.6cqw 1.4cqw rgba(30, 20, 8, 0.25); /* and the one shadow */
   --wall: #e9e2d0;
+  --marker: rgba(255, 214, 79, 0.62); /* the quiz highlighter */
+  --marker-strong: rgba(255, 190, 40, 0.92);
 
   /*
    * One typeface, and one size for everything read or tapped (sentence case, no
    * all-caps, no tracking). Italic is for thoughts and asides.
    */
   --t-display: 7.4cqw; /* screen titles */
-  --t-lead: 5.8cqw; /* the quiz question being asked */
   --t-body: 5cqw; /* speech, options, names, tags, chart, quiz */
   --t-note: 4.2cqw; /* italic asides, "Tap to continue" */
 
@@ -261,7 +262,7 @@ button.option.is-pressed {
   transform: scale(0.98);
 }
 .option--back {
-  background: rgba(236, 210, 168, 0.86);
+  background: rgba(227, 221, 208, 0.86);
   color: var(--ink-soft);
 }
 .option--back::before {

@@ -49,7 +49,8 @@ button {
   width: min(100vw, calc(100dvh * 9 / 16));
   height: min(100dvh, calc(100vw * 16 / 9));
   container-type: size;
-  overflow: clip;
+  /* closed on three sides: the nurse reaches above, to the top of the screen */
+  clip-path: inset(-50dvh 0 0 0);
   background: var(--wall);
   box-shadow: 0 0 60px rgba(60, 50, 30, 0.28);
   user-select: none;
@@ -65,6 +66,11 @@ button {
   cursor: grabbing;
 }
 
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
 .stage__vignette {
   position: absolute;
   inset: 0;
@@ -100,9 +106,12 @@ button {
 }
 /* Interview: Herbert sits lower, leaving the top of the screen for his speech bubble. */
 .stage[data-mode="interview"] .world,
-.stage[data-mode="chart"] .world,
-.stage[data-mode="debrief"] .world {
+.stage[data-mode="chart"] .world {
   transform: translate(-29cqw, -1cqh) scale(1.5);
+}
+/* Quiz: lifted, so his face stays visible above the folder. */
+.stage[data-mode="debrief"] .world {
+  transform: translate(-29cqw, -7cqh) scale(1.5);
 }
 /* Bedside menu: tighter on Herbert (head + torso), matching the Unity scene. */
 .stage[data-mode="base"] .world {
@@ -175,14 +184,10 @@ button {
     box-shadow 0.25s;
   z-index: 3;
 }
-.hotspot.is-hot:not(.is-found) {
+.hotspot.is-hot {
   background: radial-gradient(closest-side, rgba(255, 226, 92, 0.5), rgba(255, 226, 92, 0.08) 85%, transparent);
   box-shadow: 0 0 0 0.5cqw rgba(255, 255, 255, 0.55);
   outline: none;
-}
-/* examined ones leave no mark: the exam panel keeps the count */
-.hotspot.is-found {
-  cursor: default;
 }
 .hotspot__label {
   position: absolute;
@@ -349,9 +354,17 @@ button {
 .dialogue > * {
   pointer-events: auto;
 }
-/* the topic hub grows upwards as topics unlock; each row is about 9.4cqw */
+/* The topic hub stacks up from the bottom at its full height, so it never
+   scrolls. The list holds its space while the question types. */
 .dialogue--hub {
-  top: clamp(33%, calc(100% - 20cqw - var(--rows) * 9.4cqw), 48%);
+  top: 3cqw;
+  justify-content: flex-end;
+}
+.dialogue__hub {
+  flex: none;
+}
+.dialogue__hub.is-waiting {
+  visibility: hidden;
 }
 .dialogue--hub .topicbtn {
   padding-block: 1.1cqw 1.3cqw;
@@ -483,7 +496,57 @@ button {
   line-height: 1.2;
 }
 
-/* quiz and results: the chart's title, rows and notes, plus these few */
+/* ---------- quiz and results: the folder, with highlighter-pen answers ---------- */
+
+.card--folder {
+  left: 2cqw;
+  right: 2cqw;
+  bottom: 1cqw;
+  min-height: 74cqw;
+  max-height: 80cqh;
+  /*
+   * 9-slice: folder.webp is 1000x1301 and the card is ~96cqw wide, so 1px of art
+   * = 0.096cqw. The top slice (410px) holds the clip, the "Herbert" label and the
+   * side tab; they keep their proportions while only the plain paper in the
+   * middle band stretches with the card's height.
+   */
+  border: solid transparent;
+  border-width: 0;
+  border-image-source: url("/assets/ui/folder.webp");
+  border-image-slice: 410 70 100 60 fill;
+  border-image-width: 39.4cqw 6.7cqw 9.6cqw 5.8cqw;
+  filter: drop-shadow(0 -1cqw 3cqw rgba(60, 45, 25, 0.28));
+}
+.card--folder .card__scroll {
+  /* A margin, not padding, keeps scrolled text from running over the folder's
+     clip and "Herbert" label. */
+  margin: 17cqw 0 5cqw;
+  padding: 2cqw 11cqw 4cqw 8.5cqw;
+  mask-image: linear-gradient(transparent, #000 2cqw);
+}
+
+.debrief__title {
+  font-family: var(--font-hand), cursive;
+  font-size: 9cqw;
+  font-weight: 700;
+  line-height: 1;
+  margin: 0 0 4cqw;
+  color: var(--herbert);
+}
+.debrief__score {
+  font-size: 5.4cqw;
+  margin: 0 0 2cqw;
+}
+.debrief__body {
+  margin: 0 0 3cqw;
+  font-size: 4.6cqw;
+}
+.quiz__progress {
+  margin: 0 0 2cqw;
+  font-size: 3.6cqw;
+  color: var(--ink-soft);
+}
+/* how far you got: kept at the reading size */
 .quiz__count {
   margin: 0 0 3cqw;
   font-size: var(--t-body);
@@ -493,10 +556,76 @@ button {
 }
 .quiz__prompt {
   margin: 0 0 2cqw;
-  font-size: var(--t-lead);
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: 5cqw;
+  line-height: 1.35;
 }
+
+.card--debrief .choices {
+  margin-top: 5cqw;
+  gap: 3.4cqw;
+}
+.card--debrief .choices__item {
+  gap: 2cqw;
+  font-size: 4.7cqw;
+  line-height: 1.35;
+}
+.choices__item--option::before {
+  content: "›";
+  color: var(--ink-soft);
+  font-family: var(--font-hand), cursive;
+  font-size: 6cqw;
+  line-height: 0.95;
+}
+.card--debrief .choices__item--back {
+  font-family: var(--font-hand), cursive;
+  font-size: 5.2cqw;
+  color: var(--ink-soft);
+}
+/* SVG mask instead of the "↩" glyph: mobile OSes render that character as a color emoji. */
+.choices__item--back::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 1.1em;
+  height: 1.1em;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.marker {
+  display: inline;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  transition: transform 0.18s ease;
+}
+.marker__text {
+  background-image: linear-gradient(102deg, transparent 0.6%, var(--marker) 2.5%, var(--marker) 96%, transparent 99%);
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0.08em 0.3em;
+  margin: 0 -0.3em;
+  border-radius: 0.2em;
+  transition: background-size 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.marker:hover .marker__text,
+.marker:focus-visible .marker__text {
+  background-size: 100% 100%;
+}
+.marker:focus-visible {
+  outline: none;
+}
+.marker.is-pressed {
+  transform: scale(0.965);
+}
+.marker.is-pressed .marker__text {
+  --marker: var(--marker-strong);
+  background-size: 100% 100%;
+}
+
 .quiz__section {
   margin-top: 4cqw;
 }
@@ -504,45 +633,44 @@ button {
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding-bottom: 1cqw;
-  border-bottom: 0.35cqw dashed rgba(60, 70, 80, 0.32);
   font-size: var(--t-body);
   font-weight: 700;
   color: #3a4a57;
 }
 .quiz__sectionname span {
-  font-size: var(--t-body);
   font-weight: 400;
   color: var(--ink-soft);
 }
-.card--debrief .chart__label small {
+.quiz__results {
+  margin: 2cqw 0 0;
+  padding-left: 5cqw;
+  list-style: decimal;
+  font-size: 4cqw;
+  line-height: 1.35;
+}
+.quiz__results li {
+  margin-bottom: 2.4cqw;
+}
+.quiz__results small {
   display: block;
-  font-size: var(--t-note);
-  font-style: italic;
-  color: var(--ink-soft);
+  font-size: 3.5cqw;
+  font-weight: 700;
 }
-.card--debrief .chart__row .chart__tick {
-  color: var(--ink-soft);
+.quiz__results .is-correct small {
+  color: var(--you);
 }
-.card--debrief .chart__row.is-correct .chart__tick {
-  color: #2f6d47;
-}
-.card--debrief .chart__row.is-wrong .chart__tick,
-.card--debrief .chart__row.is-timeout .chart__tick,
-.card--debrief .chart__row.is-wrong small,
-.card--debrief .chart__row.is-timeout small {
+.quiz__results .is-wrong small,
+.quiz__results .is-timeout small {
   color: #8c2f20;
 }
-/* never unlocked: greyed out, and not a button */
-.card--debrief .chart__row.is-locked {
-  opacity: 0.45;
-  filter: grayscale(1);
+.quiz__results .is-locked {
+  color: var(--ink-soft);
 }
 .quiz__lock {
   display: inline-block;
-  width: 4.4cqw;
-  height: 4.4cqw;
-  vertical-align: -0.6cqw;
+  width: 3.5cqw;
+  height: 3.5cqw;
+  vertical-align: -0.5cqw;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -564,6 +692,10 @@ button {
   /* she comes in from the top, over a shade */
   background: linear-gradient(rgba(32, 22, 12, 0.78), rgba(32, 22, 12, 0.45) 40%, transparent 66%);
   text-align: left;
+}
+/* On screens taller than the stage, start at the top of the screen. */
+.dm-layer {
+  top: calc((100cqh - 100dvh) / 2);
 }
 .dm-layer--confirm {
   background: linear-gradient(rgba(32, 22, 12, 0.78), rgba(32, 22, 12, 0.4) 45%, rgba(32, 22, 12, 0.8));

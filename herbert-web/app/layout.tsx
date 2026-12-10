@@ -1,11 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Source_Serif_4 } from "next/font/google";
+import { Caveat, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 
 const serif = Source_Serif_4({
   variable: "--font-serif",
   subsets: ["latin"],
   style: ["normal", "italic"], // thoughts are set in italics
+  display: "swap",
+});
+
+// Handwriting, for the quiz folder only.
+const hand = Caveat({
+  variable: "--font-hand",
+  subsets: ["latin"],
   display: "swap",
 });
 
@@ -23,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={serif.variable}>
+    <html lang="en" className={`${serif.variable} ${hand.variable}`}>
       <body>{children}</body>
     </html>
   );
