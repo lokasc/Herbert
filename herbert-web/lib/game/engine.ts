@@ -22,7 +22,7 @@ import type {
  *   #angry / #happy     Herbert's emotion
  *   #repeat_question    Herbert is annoyed the same topic was asked again
  */
-const SPEAKER_RE = /^(Player|Herbert|Nurse):\s*/i;
+const SPEAKER_RE = /^(You|Player|Herbert|Nurse):\s*/i;
 /** Debug line ("Current empathy: N"); older ink tagged it #empathyscore, newer ink sometimes doesn't. */
 const EMPATHY_DEBUG_RE = /^Current empathy:/i;
 /** Spoken lines are wrapped in straight or curly quotes in the ink; strip them for display. */
@@ -134,7 +134,9 @@ function parseLine(text: string, tags: string[], id: number): Line {
   let body = text;
   const m = SPEAKER_RE.exec(text);
   if (m) {
-    speaker = m[1].toLowerCase() as Speaker;
+    const who = m[1].toLowerCase();
+    // The ink writes the player as "YOU:" (older files used "PLAYER:").
+    speaker = (who === "you" ? "player" : who) as Speaker;
     body = text.slice(m[0].length);
   }
   if (tags.includes("nursenotification")) speaker = "nurse";

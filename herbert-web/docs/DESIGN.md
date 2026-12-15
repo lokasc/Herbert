@@ -107,7 +107,7 @@ lib/game/engine.ts   GameEngine = the "Ink wrapper"        ▼
   (`choose`, `advanceLine`, `openChart`, `openInterview`, `requestPhysical`,
   `examine(knot)`, `requestEndExam`, `dismissNurse`, `reset` …).
 * Ink is pumped **one beat at a time** — run until the next choice — and each
-  output line is classified (speaker prefix `Player:`/`Herbert:`/`Nurse:`,
+  output line is classified (speaker prefix `You:`/`Herbert:`/`Nurse:` (`Player:` still works),
   tags). This replaces Unity's click-per-`Continue()` loop; the UI then steps
   through a beat's lines locally.
 * **`switchState("chart"|"interview"|"base"|"explore")`** is bound as an ink
@@ -159,35 +159,58 @@ Press **`** (backtick) or open `/?debug` to see the case timer, quiz tier
 points, every variable and hotspot outlines. **Ctrl+Shift+R** restarts (Unity's Ctrl+R).
 
 ### Where the ink comes from
-`ink/` holds the latest Drive versions (`Herbert_Scene1_1125.ink` and
-`PhysicalExam4.ink`) plus these edits, which should go back to the writers:
+`ink/ChartAndInterview.ink` and `ink/PhysicalExam.ink` are the Dec 12 Drive
+files (`Herbert_Scene1_12_12.ink` and `PhysicalExam12_12.ink`, in the "Ink
+Files" folder) plus these edits, which should go back to the writers:
 
-1. Auscultation chart row and heart-rate interview topic removed (the S3 is
-   found in the physical exam).
-2. `give_empathy` caps empathy at 5, in both files.
-3. Exam: four choices had their `~ give_empathy` line *after* the divert, so it
-   never ran; the divert now comes last.
+1. Auscultation chart row, `Auscultation_Node` and the heart-rate interview
+   flags removed (the S3 is found in the physical exam).
+2. `give_empathy` caps empathy at 5, in both files; the scoring comment at the
+   top of the interview file says so.
+3. Exam: four choices (water-pill and vegetables in the abdomen, both crackles
+   explanations) had their `~ give_empathy` line *after* the divert, so it never
+   ran; the divert now comes last.
 4. Exam: JVD choices are sticky (`+`), because the neck can be tapped again.
 5. Exam: typo "separatio" fixed.
 6. Exam: "I’m as stupid as you think" → "I’m **not** as stupid as you think".
-7. Chart: the oxygen row said "reviewed Herbert's heart rate" → "oxygen levels".
-8. Chart: every row's two notifications ("You have reviewed …" / "You can now
-   ask him about it later.") → one: "New information available during interview."
-9. Chart: no trailing period on "SpO2: 92%" and "Last Hospital Visit: One month ago".
-10. Interview: "on a scale **from** 1 to 10" (the question and Herbert's echo).
-11. Interview hub: "Return to the Scene 1 menu" → "Return to patient".
-12. Exam: the opening `PLAYER: "Hi."` + Continue removed; the exam starts on
-    the consent question.
+7. Chart: every row's two notifications ("You have reviewed …" / "You can now
+   ask him about it later.") → one: "New information available during
+   interview." This also fixes the oxygen row, which said "heart rate".
+8. Chart: no trailing period on "SpO2: 92%" and "Last Hospital Visit: One month ago".
+9. Interview hub: "Return to the Scene 1 menu" → "Return to patient".
+
+The Dec 12 files already contain what earlier fixes had to patch in by hand:
+the exam starts on the consent question (no "Hi." + Continue), "on a scale
+**from** 1 to 10", and the diet question no longer leaves the topic flags
+behind (see below).
+
+**Speaker prefix.** The player is now `YOU:` (it was `PLAYER:`). The engine
+accepts both (`SPEAKER_RE` in `engine.ts`), and `DialogueCard` strips a `YOU:`
+prefix from choice labels, so `+ [YOU: "Do you drink alcohol?"]` shows as
+*Do you drink alcohol?*.
+
+**Flag behaviour.** Topic and interview flags (`main_complaint_topics_question`,
+`other_complaint_topics_question`, `drinking_topics_question`,
+`medications_question_asked`, `history_question_asked`, `oxygen_question_asked`,
+`age_question_asked`, `bloodpressure_question_asked`) are now set in the
+*response* knot, after the player has picked a reply, not when the topic is
+entered (`drinking_topics_question` only in the "how much" reply). Likewise the exam findings (`JVD_examined`, `S3gallop_examined`,
+`clubbing_examined`, `bibasilarCrackles_examined`, `scalyPlaques_examined`) are
+set only by the good reply, and the new `abdomen_examined` and `feet_examined`
+follow the same rule. The "Herbert gets annoyed" lines for repeated topics
+(`#repeat_question`) are gone from the ink; the engine still styles the tag if
+it comes back.
 
 Flagged, not changed (for the writers):
-* `Drinking_Question_2` sets `wife_topics_question` as soon as it is reached,
-  before the player picks a reply, so the diet/wife quiz question unlocks even
-  if Herbert never talks about his wife. Several topic flags are likewise set
-  on entering a topic rather than when the information comes out.
+* `Drinking_Question_2` still sets `wife_topics_question` as soon as it is
+  reached, before the player picks a reply, so the diet/wife quiz question
+  unlocks even if Herbert never talks about his wife.
 * Furosemide keeps "(a diuretic, also called a “water pill”)": the doc's ink
   (Tab 6) still has it and the Unlocks tab uses "water pill" as a clue.
 * The `#checkchartagain` tag sits after the choice brackets, so it tags the
   output, not the choice, and the chart-shortcut style never applies.
+* `abdomen_examined` and `feet_examined` are new and not read by the web yet
+  (the exam counter and quiz use the older flags).
 
 The engine copies `empathy`, `medications_question_asked` and
 `oxygen_question_asked` from the interview story into the exam story.
@@ -206,8 +229,6 @@ The engine copies `empathy`, `medications_question_asked` and
   render fine but a `#list_item` tag would be more robust.
 * Typos that reach the player: `Diet_Question_Response_3` nurse line ends in
   ``questions``.``; `Other_Symptoms_Question` first choice has an unmatched `"`.
-* `Drinking_Question_Response_3` (orange juice…) is unreachable — option 3
-  points at `Response_1`.
 
 ## 4. Physical exam
 

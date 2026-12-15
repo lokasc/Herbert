@@ -37,14 +37,14 @@ VAR empathy = 0
 // Main complaint, Diet, Wife and Drinking branches no longer change empathy.
 
 //tag list for esteban
-//   HERBERT: / PLAYER: / NURSE:   prefix on EVERY spoken line = who is talking. Strip the prefix before display (use it for name label / portrait). The spoken text is wrapped in " " so it still reads as speech after stripping.
+//   HERBERT: / YOU: / NURSE:   prefix on EVERY spoken line = who is talking. Strip the prefix before display (use it for name label / portrait). The spoken text is wrapped in " " so it still reads as speech after stripping.
 //   Choice buttons that are things the player says are also wrapped in " ". Navigation buttons (Continue, Return, Look at Chart...) are not.
 //   #nursenotification  on every nurse line so you can find when the nurse line is being printed (set once, inside Nurse_Feedback).
 //   #happy / #angry     Herbert's emotion on that line. For future art trigger reactions.
 //   #printasparagraph so we can mark which text needs to be printed as a whole
 //   #repeat_question = lines that ONLY appear when the player asks the same topic again (Herbert getting annoyed)
 //   #system_message = Can appear as a notification
-// Lines WITHOUT a HERBERT:/PLAYER:/NURSE: prefix are narration / chart text / system messages.
+// Lines WITHOUT a HERBERT:/YOU:/NURSE: prefix are narration / chart text / system messages.
 
 // #checkchartagain = the one line that is dependent on whether all chart variables are true/completed 
 
@@ -63,10 +63,10 @@ VAR empathy = 0
 + [Continue] -> Scene1_Player_Decision
 
 === Patient_Introduction ===
-PLAYER: "Herbert, yes? How are you? I heard you came in for a complaint regarding your breathing?"
-HERBERT: "Yes, that's me. I know it's probably nothing, but it's been bothering me a lot."
-PLAYER: "Oh, I'm sorry to hear that."
-PLAYER: "Let me just take a look at your chart first and see what I can do."
+YOU: "You must be Herbert. And I heard you came in for a complaint regarding your breathing, yes?"
+HERBERT: "Yes, exactly right. And I'm in a bit of a rush, so if we can just hurry this up..."
+YOU: "Right, of course. We wouldn't want to take too much of your time."
+YOU: "Let me just take a look at your chart first and see what I can do."
 Current empathy: {empathy} #empathyscore
 
 + [Begin examination]
@@ -137,6 +137,7 @@ Current empathy: {empathy}
 + [Return to chart] -> Look_at_Chart
 + [Return to interviewing patient] -> Scene1_Player_Decision
 
+
 === Oxygen_Levels ===
 SpO2: 92%
 New information available during interview. #system_message
@@ -182,19 +183,19 @@ Current empathy: {empathy}
 
 //ALL TOPICS CLICKABLE BRANCHES
 === Main_Complaint ===
-PLAYER: "So, it says here you’ve been having trouble breathing."
-~ main_complaint_topics_question = true
-+ ["How would you rate your difficulty breathing on a scale from 1 to 10?"] 
+YOU: "So, it says here you’ve been having trouble breathing."
++ [YOU: "How would you rate your difficulty breathing on a scale from 1 to 10?"] 
     -> Main_Complaint_Response_1
-+ ["Is there anything else you want to tell us?"] 
++ [YOU: "Is there anything else you want to tell us?"] 
     ->  Main_Complaint_Response_2
-+ ["I'm sure it's nothing to worry about. Can you breathe okay now?"] 
++ [YOU: "I'm sure it's nothing to worry about. Can you breathe okay now?"] 
     -> Main_Complaint_Response_3
 
 === Main_Complaint_Response_1 ===
 HERBERT: "On a scale from 1 to 10?"
 HERBERT: "Well, I guess a 7 or 8."
 Current empathy: {empathy} 
+~ main_complaint_topics_question = true
 
 + [Continue] -> Nurse_Feedback("Great job! You got the information you needed!")
 
@@ -212,77 +213,75 @@ Current empathy: {empathy}
 + [Continue] -> Nurse_Feedback("Ask open-ended questions instead of leading questions")
 
 === Other_Symptoms_Question ===
-PLAYER: "After taking a look at your chart..."
-~other_complaint_topics_question =true
-+ ["Are you feeling any other symptoms?"] 
+YOU: "After taking a look at your chart..."
++ [YOU: "Are you feeling any other symptoms?"] 
 -> Other_Symptoms_Question_Response_2
-+ ["I'd like to know if there are any symptoms I may have missed."] 
++ [YOU: "I'd like to know if there are any symptoms I may have missed."] 
 -> Other_Symptoms_Question_Response_1
-+ ["Are you feeling any cephalalgia, myalgia, arthralgia, nausea, emesis, dyspnea, or paresthesia?"] 
++ [YOU: "Are you feeling any cephalalgia, myalgia, arthralgia, nausea, emesis, dyspnea, or paresthesia?"] 
 -> Other_Symptoms_Question_Response_3
 
 === Other_Symptoms_Question_Response_1 ===
 HERBERT: "There’s something in my chest. I keep coughing."
 Current empathy: {empathy} 
+~other_complaint_topics_question =true
 -> Other_Symptoms_Question_2
 
 === Other_Symptoms_Question_Response_2 ===
 HERBERT: "Yeah. Mostly the breathing thing."
 Current empathy: {empathy} 
-+ [Continue] -> Nurse_Feedback("You won’t get as much info by asking yes or no questions")
++ [Continue] -> Nurse_Feedback("You won’t get as much info by asking yes or no questions.")
 
 === Other_Symptoms_Question_Response_3 ===
 Herbert nods.
 He didn’t understand if you were asking for something from him.
 Current empathy: {empathy} 
-+ [Continue] -> Nurse_Feedback("Use familiar language instead of clinical terms")
++ [Continue] -> Nurse_Feedback("Use familiar language instead of clinical terms.")
 
 === Other_Symptoms_Question_2 ===
-PLAYER: "That sounds concerning. If you don't mind me asking..."
-+ ["When did that start?"] -> Other_Symptoms_Question_2_Response_1
-+ {not water_asked}["Would you like some water?"]
+YOU: "That sounds concerning. If you don't mind me asking..."
++ [YOU: "When did that start?"] -> Other_Symptoms_Question_2_Response_1
++ {not water_asked}[YOU: "Would you like some water?"]
     ~ water_asked = true
     -> Other_Symptoms_Question_2_Response_2
-+ ["Where does it hurt?"] -> Other_Symptoms_Question_2_Response_3
++ [YOU: "Where does it hurt?"] -> Other_Symptoms_Question_2_Response_3
 
 === Other_Symptoms_Question_2_Response_1 ===
 HERBERT: "Well, about 4 days ago I think."
-PLAYER: "Interesting. I'll note that down for later."
+YOU: "Interesting. I'll note that down for later."
 Current empathy: {empathy} 
 + [Continue] -> Ask_Patient_Questions
 
 === Other_Symptoms_Question_2_Response_3 ===
-PLAYER: "Can you point to exactly where your chest hurts?"
+YOU: "Can you point to exactly where your chest hurts?"
 Herbert points at his mid-sternal region.
-PLAYER: "I see. Let me just write that down quickly."
+YOU: "I see. Let me just write that down quickly."
 Current empathy: {empathy} 
 + [Continue] -> Ask_Patient_Questions
 
 === Other_Symptoms_Question_2_Response_2 ===
 HERBERT: "No, I’m okay, thanks."
-PLAYER: "Just making sure. Let's move on."
+YOU: "Just making sure. Let's move on."
 Current empathy: {empathy} 
 + [Continue] -> Other_Symptoms_Question_2
 
 === Diet_Question ===
-PLAYER: "I wanted to ask a little bit more about your diet..."
-+ ["I think we need to talk about your weight."]
+YOU: "I wanted to ask a little bit more about your diet..."
++ [YOU: "I think we need to talk about your weight."]
 -> Diet_Question_Response_2
-+ ["Do you think you'd consider your diet to be healthy?"] 
++ [YOU: "Do you think you'd consider your diet to be healthy?"] 
 -> Diet_Question_Response_3
-+ ["What do you typically eat?"] 
++ [YOU: "What do you typically eat?"] 
 -> Diet_Question_Response_1
 
 === Diet_Question_Response_1 ===
-{ Diet_Question > 1:
-    HERBERT: "Like I already said..." #angry #repeat_question
-}
 HERBERT: "I mostly eat frozen dinners, chips, pizza."
 HERBERT: "...not the best diet, I know."
+YOU: "Let's talk more about your diet then."
 Current empathy: {empathy} 
-+ ["I hope you're taking care of yourself."] 
++ [YOU: "When did your diet start to decline?"] 
     -> Diet_Question_2_Response_1
-+ ["Are you eating your fruits and vegetables?"]
++ [YOU: "Are you eating your fruits and vegetables?"]
     -> Diet_Question_2_Response_2
 
 === Diet_Question_Response_2 ===
@@ -299,7 +298,6 @@ Current empathy: {empathy}
 
 === Diet_Question_2_Response_1 ===
 ~wife_topics_question = true
-HERBERT: "I'm...trying my best."
 HERBERT: "My wife died a few months ago, and things sort of went downhill from there."
 Current empathy: {empathy} 
 -> Wife_Question
@@ -314,7 +312,7 @@ Current empathy: {empathy}
 Herbert looks like he wants to say more...
 + [(Let him keep talking)]
     -> Wife_Question_Response_1
-+ ["Can we talk about something else?"]
++ [YOU: "Can we talk about something else?"]
     -> Wife_Question_Response_2
 
 === Wife_Question_Response_1 ===
@@ -323,20 +321,21 @@ Current empathy: {empathy}
 -> Wife_Question_2
 
 === Wife_Question_Response_2 ===
-PLAYER: "Actually, let’s get back to the assessment."
+YOU: "Actually, let’s get back to the assessment."
 HERBERT: "Yeah...I'm just rambling anyway."
 Current empathy: {empathy}
 
 + [Continue] -> Nurse_Feedback("Try to be a thoughtful listener with your patients...it might come in handy later.")
 
 === Wife_Question_2 ===
-+ ["I'm sorry to hear that. I'm sure she's in a better place."]
+YOU: "That sounds terrible."
++ [YOU: "I'm sorry to hear that. I'm sure she's happier now."]
     -> Wife_Question_2_Response_1
-+ ["How has that impacted your daily life?"]
++ [YOU: "How has that impacted your daily life?"]
     -> Wife_Question_2_Response_2
 
 === Wife_Question_2_Response_1 ===
-HERBERT: "Better place? Without me?"
+HERBERT: "Happier without me?"
 HERBERT: "I didn't come here for therapy." #angry
 Current empathy: {empathy} 
 
@@ -350,11 +349,10 @@ Current empathy: {empathy}
 + [Continue] -> Nurse_Feedback("Great job considering Herbert’s feelings!")
 
 === Drinking_Question ===
-PLAYER: "If you don't mind me asking..."
-~ drinking_topics_question = true
-+ ["Do you drink alcohol?"] -> Drinking_Question_Response_1
-+ ["How much alcohol do you drink in a day?"] -> Drinking_Question_Response_2
-+ ["What have you been drinking lately?"] -> Drinking_Question_Response_3
+YOU: "If you don't mind me asking..."
++ [YOU: "Do you drink alcohol?"] -> Drinking_Question_Response_1
++ [YOU: "How much alcohol do you typically drink?"] -> Drinking_Question_Response_2
++ [YOU: "What have you been drinking lately?"] -> Drinking_Question_Response_3
 
 === Drinking_Question_Response_1 ===
 HERBERT: "Yeah, a little."
@@ -363,7 +361,8 @@ Current empathy: {empathy}
 + [Continue] -> Nurse_Feedback("You won’t get as much info by asking yes or no questions.")
 
 === Drinking_Question_Response_2 ===
-HERBERT: "I used to do just a couple beers, but lately it’s been more like 3 or 4…and a glass of wine."
+~ drinking_topics_question = true
+HERBERT: "I used to do just a few beers a week, but lately it’s been more like 2 or 3 a day…and a glass of wine."
 Current empathy: {empathy} 
 
 + {not wife_topics_question} [Continue]-> Drinking_Question_2
@@ -371,9 +370,9 @@ Current empathy: {empathy}
 
 === Drinking_Question_2 ===
 ~ wife_topics_question = true
-+ ["Why have you been drinking more recently?"]
++ [YOU: "Why have you been drinking more recently?"]
     -> Drinking_Question_2_Response_1
-+ ["Have you tried to cut back on that?"]
++ [YOU: "Have you tried to cut back on that?"]
     -> Drinking_Question_2_Response_2
 
 === Drinking_Question_Response_3 ===
@@ -396,28 +395,23 @@ Current empathy: {empathy}
 
 ///ALL OF THE CHART UNLOCKED CONVO STUFF
 === Medications_Convo ===
-PLAYER: "I noticed on your chart you're taking some medications."
-{ Medications_Convo > 1:
-    HERBERT: "Not this question again...!" #angry #repeat_question
-}
+YOU: "I noticed on your chart you're taking some medications."
 HERBERT: "And if I am?"
-~ medications_question_asked = true
+YOU: "Based on this list, I just wanted to ask..."
 Current empathy: {empathy}
 
-+ ["How often are you taking them?"] 
++ [YOU: "...how often are you taking them?"] 
     ~ give_empathy(1, Medications_Convo == 1) 
     -> Meds_Convo_Response_1
-+ ["Do you take them regularly?"] 
++ [YOU: "...do you take them regularly?"] 
     -> Meds_Convo_Response_2
-+ ["What medications did you stop taking?"] 
++ [YOU: "...what medications did you stop taking?"] 
     ~ give_empathy(-1, Medications_Convo == 1)
     -> Meds_Convo_Response_3
 
 
 === Meds_Convo_Response_1 ===
-{ Medications_Convo > 1:
-    HERBERT: "...I already said!" #angry #repeat_question
-}
+~ medications_question_asked = true
 HERBERT: "....four times a week? Maybe twice a week? I think?"
 HERBERT: "...ok... fine, I admit it. I've been skipping them. Especially that damn water pill."
 HERBERT: "It's too tiring having to get up every night just to use the bathroom."
@@ -428,9 +422,6 @@ Current empathy: {empathy}
 
 
 === Meds_Convo_Response_2 ===
-{ Medications_Convo > 1:
-    HERBERT: "...Again? I already said..." #angry #repeat_question
-}
 HERBERT: "Yes."
 Herbert does not explain more. 
 Current empathy: {empathy} 
@@ -440,9 +431,6 @@ Current empathy: {empathy}
 
 === Meds_Convo_Response_3 ===
 HERBERT: "Are you accusing me of skipping my medicine?" #angry 
-{ Medications_Convo > 1:
-    HERBERT: "AGAIN!?" #angry #repeat_question
-}
 HERBERT: "I'm not careless!" #angry
 Herbert feels insulted.  
 Current empathy: {empathy} 
@@ -451,19 +439,16 @@ Current empathy: {empathy}
 
 // MEDICAL HISTORY (with the hidden EF 30% branch)
 === History_Convo ===
-PLAYER: "It says here on your chart that your last visit was a month ago."
-{ History_Convo > 1:
-    HERBERT: "Not this question again..." #angry #repeat_question
-}
+YOU: "It says here on your chart that your last visit was a month ago."
 HERBERT: "I had a different issue back then and it was for nothing important, really."
-~ history_question_asked = true
+YOU: "Well, your last visit was quite recent."
 Current empathy: {empathy} 
-+ ["If you say so."] 
++ [YOU: "But if you don't think it's important, let's move on."] 
     -> history_Convo_Response_1
-+ ["Please, I'd like to hear more about it."] 
++ [YOU: "Please, I'd like to hear more about it."] 
     ~ give_empathy(1, History_Convo == 1) 
     -> history_Convo_Response_2
-+ ["You must come here a lot."] 
++ [YOU: "You must come here a lot."] 
     ~ give_empathy(-1, History_Convo == 1)
     -> history_Convo_Response_3
 
@@ -474,16 +459,14 @@ Current empathy: {empathy}
 + [Continue] -> Nurse_Feedback("Ask open-ended questions as much as possible.")
 
 === history_Convo_Response_2 === 
-{ History_Convo > 1:
-    HERBERT: "Like I said..." #angry #repeat_question
-}
+~ history_question_asked = true
 HERBERT: "It wasn't for anything major. But I was told I had to get my heart checked."
 Current empathy: {empathy} 
-PLAYER: "If you don't mind me asking..."
+YOU: "If you don't mind me asking..."
 // History follow-up is a skill gate: no empathy change.
-+ ["Did they check for the volumetric fraction of blood during ejection?"] 
++ [YOU: "Did they check for the volumetric fraction of blood during ejection?"] 
     -> history_hidden_Response_1
-+ ["That sounds important. Do you remember anything your doctor might have said?"] 
++ [YOU: "That sounds important. Do you remember anything your doctor might have said?"] 
     -> history_hidden_Response_2
 
 
@@ -513,21 +496,17 @@ Current empathy: {empathy}
 
 
 === oxygen_Convo ===
-PLAYER: "On your chart, I can see they already tested your oxygen levels."
-
-{ oxygen_Convo > 1:
-    HERBERT: "This again?" #angry #repeat_question
-}
+YOU: "On your chart, I can see they already tested your oxygen levels."
 HERBERT: "Are my numbers bad or something?"
-~ oxygen_question_asked = true
+YOU: "Based on these numbers..."
 Current empathy: {empathy} 
-+ ["Yes. Your oxygen levels are lower than normal."] 
++ [YOU: "...yes. Your oxygen levels are lower than normal."] 
     ~ give_empathy(-1, oxygen_Convo == 1)
     -> oxygen_Convo_Response_1
-+ ["Your oxygen levels are perfectly fine for someone of your age."] 
++ [YOU: "...your oxygen levels are perfectly fine for someone of your age."] 
     ~ give_empathy(-1, oxygen_Convo == 1)
     -> oxygen_Convo_Response_2
-+ ["I know you're worried, so let me first explain things further."] 
++ [YOU: "...let me explain things first before you start worrying over this."] 
     ~ give_empathy(1, oxygen_Convo == 1)
     -> oxygen_Convo_Response_3
 
@@ -546,24 +525,25 @@ HERBERT: "That still doesn't make sense."
 HERBERT: "Why am I having a hard time breathing then?"
 Current empathy: {empathy} 
 
-+ [Continue] -> Nurse_Feedback("Careful. Giving innacurate information to your patients can lead to confusion.")
++ [Continue] -> Nurse_Feedback("Be careful. Giving innacurate information to your patients can lead to confusion.")
 
 === oxygen_Convo_Response_3 ===
-PLAYER: "Multiple factors can play into this."
-PLAYER: "So before we make any assumptions, do you mind me asking more questions?"
+~ oxygen_question_asked = true
+YOU: "Multiple factors can play into this."
+YOU: "So before we make any assumptions, do you mind me asking more questions?"
 Current empathy: {empathy} 
 
 + [Continue] -> oxygen_hidden_response_0
 
 === oxygen_hidden_response_0 ===
 
-PLAYER: "I wanted to ask..."
+YOU: "I wanted to ask..."
 Current empathy: {empathy} 
 // Oxygen follow-up is a skill gate: no empathy change.
 
-+ ["It sounds like you smoke a lot."] 
++ [YOU: "It sounds like you smoke a lot."] 
     -> oxygen_hidden_Smoking
-+ ["At any point, have you been exposed to a lot of smoke?"] 
++ [YOU: "At any point, have you been exposed to a lot of smoke?"] 
     -> oxygen_hidden_Firefighter
 
 
@@ -586,16 +566,11 @@ Current empathy: {empathy}
 + [Continue] -> Nurse_Feedback("Great job considering Herbert’s feelings!")
 
 === Age_Convo ===
-PLAYER: "Just to review, let's go over some basic information on your chart."
-{ Age_Convo > 1:
-    HERBERT: "This again? I already told you." #angry #repeat_question 
-    PLAYER: "Just humor me, please."
-}
-~ age_question_asked = true
+YOU: "Just to review, let's go over some basic information on your chart."
 
-+ ["Can you please confirm your birthday and age for me?"] 
++ [YOU: "Can you please confirm your birthday and age for me?"] 
     -> Age_Convo_Response_1
-+ ["How old are you?"] 
++ [YOU: "How old are you?"] 
     ~ give_empathy(-1, Age_Convo == 1)
     -> Age_Convo_Response_2
 
@@ -603,9 +578,10 @@ PLAYER: "Just to review, let's go over some basic information on your chart."
 === Age_Convo_Response_1 ===
 HERBERT: "71 years old."
 HERBERT: "And I was born March 3, 1954."
-PLAYER: "Looks good."
-PLAYER: "Moving on..."
+YOU: "Looks good."
+YOU: "Moving on..."
 Current empathy: {empathy} 
+~ age_question_asked = true
 
 + [Continue] -> Nurse_Feedback("Great job staying professional!")
 
@@ -616,29 +592,28 @@ Current empathy: {empathy}
 
 + [Continue] -> Nurse_Feedback("Be clear and professional when asking questions.")
 
+
 === bloodpressure_Convo ===
-PLAYER: "Looking at your chart, I noticed your blood pressure was taken."
-{ bloodpressure_Convo > 1:
-    HERBERT: "Again with the blood pressure?" #angry #repeat_question
-}
+YOU: "Looking at your chart, I noticed your blood pressure was taken."
 HERBERT: "Yes it was. What's the verdict?"
-~ bloodpressure_question_asked = true
+YOU: "The verdict on your blood pressure is..."
 Current empathy: {empathy} 
 
-+ ["Based on what I'm seeing, your blood pressure is a slightly higher than usual."]
++ [YOU: "...your blood pressure is slightly higher than usual."]
     ~ give_empathy(1, bloodpressure_Convo == 1) 
     -> bloodpressure_Convo_Response_1
-+ ["It says here that you have a BP of 154/88 mmHg."] 
++ [YOU: "...that you have a BP of 154/88 mmHg."] 
     ~ give_empathy(-1, bloodpressure_Convo == 1)
     -> bloodpressure_Convo_Response_2
-+ ["I think we need to focus on hitting a goal of 130/80 mmHg."] 
++ [YOU: "...you need to focus on hitting a goal of 130/80 mmHg."] 
     ~ give_empathy(-1, bloodpressure_Convo == 1)
     -> bloodpressure_Convo_Response_3
 
 
 === bloodpressure_Convo_Response_1 ===
+~ bloodpressure_question_asked = true
 HERBERT: "I think I understand now...should I be worried if it is that high?"
-PLAYER: "That ultimately depends on your final assessment. Let's go over the rest of your medical details first."
+YOU: "That ultimately depends on your final assessment. Let's review the rest of your medical details first."
 HERBERT: "Sounds like a plan." #happy
 Current empathy: {empathy}
 
@@ -647,7 +622,7 @@ Current empathy: {empathy}
 
 === bloodpressure_Convo_Response_2 ===
 HERBERT: "...I guess that's...interesting?"
-PLAYER: "Not to worry. We'll first cross-check it with the rest of your medical details before coming to any conclusions."
+YOU: "Not to worry. We'll first cross-check it with the rest of your medical details before coming to any conclusions."
 Current empathy: {empathy} 
 
 + [Continue] -> Nurse_Feedback("Try to use familiar language and terminology when speaking with patients.")
@@ -655,7 +630,7 @@ Current empathy: {empathy}
 
 === bloodpressure_Convo_Response_3 ===
 HERBERT: "Okay...whatever you say...?"
-PLAYER: "Moving on!"
+YOU: "Moving on!"
 Current empathy: {empathy} 
 
 + [Continue] -> Nurse_Feedback("Try to use familiar language and terminology when speaking with patients.")
