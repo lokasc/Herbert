@@ -18,6 +18,8 @@ export function choiceKind(c: Choice) {
 }
 
 const WRAPPING_QUOTES_RE = /^["“]([\s\S]*)["”]$/;
+/** Choices the player says are written `YOU: "…"` in the ink; the prefix is not shown. */
+const SPEAKER_PREFIX_RE = /^(?:you|player):\s*/i;
 const NAME: Record<string, string> = { herbert: "Herbert", player: "You" };
 
 /**
@@ -77,7 +79,7 @@ export function ChoiceList({ className = "" }: { className?: string }) {
           style={{ animationDelay: `${i * 70}ms` }}
         >
           <Option back={choiceKind(c) === "back"} onClick={() => engine.choose(c.index)}>
-            {c.text.trim().replace(WRAPPING_QUOTES_RE, "$1")}
+            {c.text.trim().replace(SPEAKER_PREFIX_RE, "").replace(WRAPPING_QUOTES_RE, "$1")}
           </Option>
         </li>
       ))}
