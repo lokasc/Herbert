@@ -1,0 +1,25 @@
+herbert-web/docs/DESIGN.md
+  s_e68a9eefe62497::t_55d097e629ac7c 168,327-328
+herbert-web/ink/ChartAndInterview.ink
+  s_e68a9eefe62497::t_58bb522b6636f0 27,56
+herbert-web/ink/PhysicalExam.ink
+  s_e68a9eefe62497::t_95064a13d823e1 20
+herbert-web/lib/game/empathy.ts
+  s_e68a9eefe62497::t_bcf5cd07904c19 2-4,14-38,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8804ac69f918d05a0d6eb4e3dbb9675e9729ad37",
+  "prompts": {},
+  "sessions": {
+    "s_e68a9eefe62497": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "caa198ce-a94d-4482-a2e3-a67930b71031",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "esromerog <esromerog@gmail.com>"
+    }
+  }
+}
