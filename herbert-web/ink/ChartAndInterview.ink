@@ -24,7 +24,7 @@ VAR history_EF_question_discovered = false      // player earned the EF 30% note
 // Scores
 VAR empathy = 0
 
-// SCORING: empathy is capped at 5 across the interview and the physical exam (see give_empathy).
+// SCORING: empathy stays between -5 and 5 across the interview and the physical exam (see give_empathy).
 //   Medications   "How often are you taking them?"                      +1
 //   History       "Please, I'd like to hear more about it."             +1
 //   History 2nd   skill gate, no empathy                                 0
@@ -53,7 +53,7 @@ VAR empathy = 0
 // Changes empathy ONLY when count_it is true. This is to prevent empathy farming
 === function give_empathy(amount, count_it) ===
 { count_it:
-    ~ empathy = MIN(empathy + amount, 5)
+    ~ empathy = MAX(-5, MIN(empathy + amount, 5))
 }
 // HOW REPEATS WORK: a knot's name inside a condition gives how many times it has been entered.
 // { Medications_Convo > 1: ... } makes sure that the player does not gain empathy if this knot has been asked more than once.

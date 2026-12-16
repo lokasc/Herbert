@@ -165,7 +165,7 @@ Files" folder) plus these edits, which should go back to the writers:
 
 1. Auscultation chart row, `Auscultation_Node` and the heart-rate interview
    flags removed (the S3 is found in the physical exam).
-2. `give_empathy` caps empathy at 5, in both files; the scoring comment at the
+2. `give_empathy` keeps empathy between -5 and 5, in both files; the scoring comment at the
    top of the interview file says so.
 3. Exam: four choices (water-pill and vegetables in the abdomen, both crackles
    explanations) had their `~ give_empathy` line *after* the divert, so it never
@@ -324,9 +324,8 @@ Not built: the two empathy time stops, gift panel.
 ### Empathy in the results
 
 Scoring is all-equal (see above). Under the score the results show one line for
-the player's empathy (0–5): `lib/game/empathy.ts` holds the ranges and the
-lines. **The text there is placeholder** for the narrative team to write; change
-the lines or the ranges freely.
+the player's empathy (-5 to 5), in five levels: -5/-4, -3/-2, -1 to 1, 2/3 and
+4/5. `lib/game/empathy.ts` holds the ranges and the lines.
 
 ## 5. Art status / known gaps
 

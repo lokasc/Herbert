@@ -17,7 +17,7 @@ NURSE: "{line}" #nursenotification
 
 === function give_empathy(amount, count_it) ===
 { count_it:
-    ~ empathy = MIN(empathy + amount, 5)
+    ~ empathy = MAX(-5, MIN(empathy + amount, 5))
 }
 
 === Ask_Permission_Examine_Question ===
